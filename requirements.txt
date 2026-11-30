@@ -1,4 +1,6 @@
-customtkinter>=6.0.0,<7.0.0
 Pillow>=13.0.0,<14.0.0
 requests>=2.33.0,<3.0.0
 packaging>=23.0,<27.0
+# Qt Quick interface (gui_qt/). Essentials = QtCore/Gui/Widgets/Qml/Quick/Svg,
+# without the ~500 MB of add-ons of the full PySide6 wheel.
+PySide6-Essentials>=6.8,<7.0

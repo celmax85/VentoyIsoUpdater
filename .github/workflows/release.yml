@@ -27,6 +27,9 @@ jobs:
         with:
           python-version: "3.12"
       - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libegl1 libgl1 libxkbcommon0 libfontconfig1
+      - run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt pytest
       - run: pytest tests/ -v
@@ -50,10 +53,13 @@ jobs:
             echo "VERSION=0.0.0" >> "$GITHUB_ENV"
           fi
 
-      - name: Install system dependencies (rpmbuild, dpkg-deb, fuse for AppImage)
+      - name: Install system dependencies (rpmbuild, dpkg-deb, fuse for AppImage, Qt libraries)
+        # libxcb-cursor0: Qt 6 needs it under X11 and most desktops lack it;
+        # PyInstaller bundles it only if it is installed on the build machine
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq rpm dpkg-dev libfuse2 || true
+          sudo apt-get install -y -qq libegl1 libgl1 libxkbcommon0 libfontconfig1 libxcb-cursor0
 
       - name: Build the executable
         run: ./build.sh

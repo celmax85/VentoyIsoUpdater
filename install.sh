@@ -4,11 +4,11 @@
 # with the file manager and taskbar.
 #
 # Usage: ./install.sh [binary_path]
-#   binary_path: optional, defaults to dist/VentoyIsoUpdater
+#   binary_path: optional, defaults to dist/linux/VentoyIsoUpdater (./build.sh)
 
 set -e
 
-BINARY="${1:-dist/VentoyIsoUpdater}"
+BINARY="${1:-dist/linux/VentoyIsoUpdater}"
 APP_NAME="VentoyIsoUpdater"
 INSTALL_DIR="$HOME/.local/bin"
 ICON_DIR="$HOME/.local/share/icons/hicolor"
