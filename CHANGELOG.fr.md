@@ -5,6 +5,22 @@
 Toutes les modifications notables de ce projet sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [Non publié]
+
+### Modifié
+- **Nouvelle interface (PySide6 / Qt Quick) à la place de CustomTkinter** — refaite écran par écran d'après les maquettes de `docs/refonte-ui/` : « Ma clé » (liste des ISO, détail, tout mettre à jour en un clic), « Ajouter des ISO » selon le besoin avec des sélections toutes prêtes, assistant « Créer une clé Ventoy » en quatre étapes, éditeur du menu de démarrage avec aperçu en direct, profils, recherche partout (Ctrl K), thème clair / sombre / système, trois tailles de texte, passage français / anglais immédiat, raccourcis clavier, notifications dans la zone de notification et deux sons facultatifs. `python main.py --demo` montre une situation d'exemple sans aucune clé.
+- **Build** : les options PyInstaller sont dans `tools/build.py`, partagé par `build.sh` et `build.bat` ; le binaire embarque Qt, l'interface QML, les polices et les sons (~95 Mo). Les scripts de paquets (deb, rpm, AppImage, zip, Inno Setup) sont inchangés.
+- **Dépendances** : customtkinter (et darkdetect) retirés ; PySide6-Essentials ajouté. `python3-tk` n'est plus nécessaire sous Linux.
+
+### Ajouté
+- `core/grub_theme.py` (lecture et édition de theme.txt, rendu de l'aperçu, images en 9 morceaux, polices PF2), `core/profiles.py` (profils et comparaison avec une clé), `core/i18n.py` (traduction des messages de l'installateur, auparavant dans `gui/i18n.py`).
+
+### Supprimé
+- L'interface CustomTkinter (`gui/`). `--qt`, qui choisissait la nouvelle interface quand les deux coexistaient, est toujours accepté et ignoré.
+
+### Corrigé
+- `install.sh` cherchait le binaire dans `dist/` alors que `build.sh` le place dans `dist/linux/`.
+
 ## [1.3.0] — 2026-11-21
 
 ### Corrigé

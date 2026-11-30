@@ -2,7 +2,7 @@
 
 # VentoyIsoUpdater
 
-Interface graphique pour gérer vos clés USB Ventoy : vérification des mises à jour ISO, téléchargements avec empreinte d'intégrité, et gestion du thème GRUB2.
+Application de bureau (PySide6 / Qt Quick) pour gérer vos clés USB Ventoy : vérification des mises à jour ISO, téléchargements avec empreinte d'intégrité, création de clés Ventoy, profils pour les garder conformes, et personnalisation du menu de démarrage.
 
 ## Fonctionnalités
 
@@ -11,21 +11,20 @@ Interface graphique pour gérer vos clés USB Ventoy : vérification des mises �
 - **Téléchargement d'ISO** avec barre de progression et **vérification d'empreinte réelle** (SHA256/SHA512/MD5/SHA1 selon ce que publie chaque source — pas une simple case cochée)
 - **Navigateur de versions** : choisissez une version spécifique à télécharger
 - **Mise à jour automatique de ventoy.json** : les nouveaux dossiers sont enregistrés comme `menu_class`
-- **Gestion du thème GRUB2** :
-  - Éditeur de `theme.txt` avec sauvegarde automatique (`.bak`)
-  - Gestion des images du thème (fond, composants)
-  - Gestion des icônes de distros (dossier `icons/`)
-  - Dépôt de logos intégré (700+ icônes Lutgaru)
-  - Aperçu du thème composité avec PIL
+- **Ajouter des ISO selon le besoin** (« Réparer un PC », « Essayer Linux », « Installer Windows »…), avec des sélections toutes prêtes et une recherche parmi les 124 distributions
+- **Créer une clé Ventoy** à partir d'une clé vierge, avec un assistant en quatre étapes
+- **Profils** : la liste des ISO qu'une clé doit toujours avoir (dernière version, dernière LTS ou version fixée), comparée à la clé et mise en conformité en un clic ; export en petit fichier `.ventoyprofile`
+- **Éditeur du menu de démarrage** : aperçu en direct du thème GRUB2 de Ventoy à plusieurs résolutions, clic sur un élément pour le modifier (fond, titre, cadre du menu et ses 9 morceaux d'image, sélection, icônes, compte à rebours, polices…), import / export de thème en `.zip`, enregistrement sur la clé avec sauvegarde `.bak`
 - **Logos** : téléchargement automatique après chaque ISO, synchronisation en masse
-- **Préférences persistantes** : dossier de téléchargement, dernière clé utilisée, géométrie de fenêtre
-- **Interface bilingue** : français / anglais, changeable depuis la barre d'outils (appliqué au prochain redémarrage)
+- **Recherche partout** (Ctrl K) : ISO de la clé, systèmes à ajouter, profils, clés, actions et réglages
+- **Interface bilingue** : français / anglais, changement immédiat ; thème clair, sombre ou du système ; trois tailles de texte ; raccourcis clavier ; contrastes vérifiés (WCAG AA)
+- **Préférences persistantes** : dossier de téléchargement, limite de débit, sons, dernière clé utilisée
 
 ## Prérequis
 
 - Python 3.11+
-- **Linux uniquement** : le paquet système `python3-tk` (les bindings Tk ne sont pas installables via pip — la plupart des postes de bureau l'ont déjà, sinon `sudo apt install python3-tk` / `sudo dnf install python3-tkinter` / `sudo pacman -S tk`)
-- Les dépendances Python listées dans `requirements.txt`
+- Les dépendances Python listées dans `requirements.txt` (PySide6-Essentials apporte Qt lui-même)
+- **Linux, sous X11 uniquement** : Qt 6 a besoin de `libxcb-cursor0` (`sudo apt install libxcb-cursor0` / `sudo dnf install xcb-util-cursor`) ; inutile sous Wayland. Les paquets fournis l'embarquent déjà.
 
 ## Installation (depuis les sources)
 
@@ -46,10 +45,10 @@ python main.py
 
 ```bash
 ./build.sh
-# → dist/linux/VentoyIsoUpdater  (exécutable unique, ~44 Mo)
+# → dist/linux/VentoyIsoUpdater  (exécutable unique, ~95 Mo)
 ```
 
-Ce script embarque Python, toutes les dépendances (`--collect-all customtkinter`) et les 65 vérificateurs de `sources/` directement dans le binaire — à l'exécution, il ne dépend plus que de bibliothèques système universelles (`libc`, `libz`, `libpthread`), pas de Tk/X11 externe. Il tourne donc tel quel sur la plupart des distributions x86_64 récentes, quelle que soit celle utilisée pour le build (la seule contrainte réelle est la version de `glibc` : buildé sur une distribution trop récente, le binaire peut refuser de démarrer sur un système beaucoup plus ancien — pratique standard de tout packaging Linux, pas une limite de ce projet).
+Ce script embarque Python, Qt (l'interface QML, ses plugins, les polices, sons et logos) et les 65 vérificateurs de `sources/` directement dans le binaire ; les options PyInstaller sont dans `tools/build.py`, partagé avec `build.bat`. À l'exécution, il ne dépend plus que de bibliothèques système universelles (`libc`, `libz`, OpenGL/EGL, fontconfig), pas d'un Qt installé. Il tourne donc tel quel sur la plupart des distributions x86_64 récentes, quelle que soit celle utilisée pour le build (la seule contrainte réelle est la version de `glibc` : buildé sur une distribution trop récente, le binaire peut refuser de démarrer sur un système beaucoup plus ancien — pratique standard de tout packaging Linux, pas une limite de ce projet).
 
 **Le binaire produit est unique et identique quel que soit le format de diffusion choisi ensuite** — `.deb`, `.rpm`, `.AppImage` ne sont *pas* des builds séparés, ce sont quatre façons différentes d'empaqueter ce même exécutable pour le gestionnaire de paquets de chaque famille de distribution :
 
@@ -77,7 +76,7 @@ Puis, au choix :
 
 ### macOS
 
-Pas de script de build fourni pour l'instant — `python main.py` fonctionne (tkinter est fourni nativement avec Python sur macOS), mais aucun `.app`/`.dmg` n'est généré automatiquement.
+Pas de script de build fourni pour l'instant — `python main.py` fonctionne, mais aucun `.app`/`.dmg` n'est généré automatiquement.
 
 ### Build et publication automatiques (GitHub Actions)
 
@@ -97,17 +96,23 @@ git push origin v1.2.3
 
 ```
 VentoyIsoUpdater/
-├── main.py                  # Point d'entrée
-├── gui/
-│   ├── app.py               # Interface graphique (customtkinter)
-│   └── i18n.py              # Traductions français/anglais
+├── main.py                  # Point d'entrée (python main.py --help : mode démo, thème, langue…)
+├── gui_qt/                  # Interface (PySide6 / Qt Quick)
+│   ├── app.py               # Démarrage, branchement des objets exposés au QML
+│   ├── bridge/              # Python ↔ QML : clés, session, téléchargements, profils, éditeur de thème, recherche…
+│   ├── qml/                 # Pages et composants
+│   ├── i18n.py              # Traductions français → anglais
+│   └── demo.py              # --demo : la situation d'exemple des maquettes
 ├── core/
 │   ├── ventoy_scanner.py    # Détection des clés Ventoy et scan des ISO
 │   ├── version_checker.py   # Orchestration des vérifications de version
 │   ├── downloader.py        # Téléchargements avec progression + empreinte
 │   ├── ventoy_installer.py  # Installation de Ventoy sur une clé vierge
 │   ├── iso_manager.py       # Gestion des fichiers ISO
-│   ├── theme_manager.py     # Gestion du thème GRUB2
+│   ├── theme_manager.py     # Fichiers du thème GRUB2 sur la clé
+│   ├── grub_theme.py        # Lecture / édition de theme.txt, rendu de l'aperçu
+│   ├── profiles.py          # Profils et comparaison avec une clé
+│   ├── i18n.py              # Traduction des messages de core
 │   └── preferences.py       # Préférences persistantes
 ├── sources/                 # Vérificateurs de version par distro (65 fichiers)
 │   ├── base.py               # BaseChecker ABC + VersionInfo
@@ -120,11 +125,13 @@ VentoyIsoUpdater/
 │   └── distros.json         # Base de données des distributions
 ├── assets/
 │   ├── icon.png             # Icône de l'application
+│   ├── fonts/               # Inter, JetBrains Mono
+│   ├── sounds/              # done.wav, error.wav (tools/make_sounds.py)
 │   └── logos/               # Logos embarqués (Pop!OS, Proxmox, etc.)
 ├── requirements.txt
 ├── requirements-lock.txt    # Versions figées, pour builds reproductibles
 ├── pyproject.toml
-├── build.sh / build.bat
+├── build.sh / build.bat     # → tools/build.py (PyInstaller)
 └── LICENSE
 ```
 
