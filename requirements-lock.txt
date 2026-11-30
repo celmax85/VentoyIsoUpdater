@@ -8,15 +8,15 @@
 #
 # Regeneration: in a clean venv with requirements.txt's dependencies
 # installed,
-#   pip freeze | grep -iE "customtkinter|pillow|requests|packaging|darkdetect|certifi|charset|idna|urllib3"
+#   pip freeze | grep -iE "pillow|requests|packaging|certifi|charset|idna|urllib3|pyside6|shiboken6"
 # or, if pip-tools is available:
 #   pip-compile requirements.txt -o requirements-lock.txt
 
-customtkinter==6.0.0
-darkdetect==0.8.0
 pillow==13.0.0
 requests==2.34.2
 packaging==26.3
+PySide6-Essentials==6.11.1
+shiboken6==6.11.1
 
 # Transitive dependencies of requests
 certifi==2026.11.20

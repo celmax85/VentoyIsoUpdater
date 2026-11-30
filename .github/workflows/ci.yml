@@ -24,6 +24,11 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
 
+      - name: Install Qt's system libraries (the Qt tests run offscreen)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libegl1 libgl1 libxkbcommon0 libfontconfig1
+
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
