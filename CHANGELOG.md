@@ -5,7 +5,7 @@
 All notable changes to this project are documented in this file.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [2.0.0] — 2026-11-30
 
 ### Changed
 - **New interface (PySide6 / Qt Quick) replacing CustomTkinter** — redesigned screen by screen from the mockups in `docs/refonte-ui/`: "My drive" (ISO list, details, one-click update of everything), "Add ISOs" by need with ready-made selections, a four-step "Create a Ventoy drive" wizard, a boot menu editor with live preview, profiles, an everywhere search (Ctrl K), light/dark/system theme, three text sizes, instant French/English switch, keyboard shortcuts, tray notifications and two optional sounds. `python main.py --demo` shows a sample situation without any drive.
@@ -105,6 +105,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Internal
 - Every code comment, docstring, and diagnostic log message translated to English (previously French-first). No effect on the app's UI or behavior — the French/English toggle for what the *user* sees is untouched.
 
+[2.0.0]: https://github.com/celmax85/VentoyIsoUpdater/compare/v1.3.0...v2.0.0
 [1.3.0]: https://github.com/celmax85/VentoyIsoUpdater/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/celmax85/VentoyIsoUpdater/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/celmax85/VentoyIsoUpdater/compare/v1.1.0...v1.1.1

@@ -5,7 +5,7 @@
 Toutes les modifications notables de ce projet sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
-## [Non publié]
+## [2.0.0] — 2026-11-30
 
 ### Modifié
 - **Nouvelle interface (PySide6 / Qt Quick) à la place de CustomTkinter** — refaite écran par écran d'après les maquettes de `docs/refonte-ui/` : « Ma clé » (liste des ISO, détail, tout mettre à jour en un clic), « Ajouter des ISO » selon le besoin avec des sélections toutes prêtes, assistant « Créer une clé Ventoy » en quatre étapes, éditeur du menu de démarrage avec aperçu en direct, profils, recherche partout (Ctrl K), thème clair / sombre / système, trois tailles de texte, passage français / anglais immédiat, raccourcis clavier, notifications dans la zone de notification et deux sons facultatifs. `python main.py --demo` montre une situation d'exemple sans aucune clé.
@@ -105,6 +105,7 @@ Format basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 ### Interne
 - Tous les commentaires de code, docstrings et messages de log de diagnostic traduits en anglais (auparavant en français en premier). Aucun effet sur l'interface ou le comportement de l'application — le switch français/anglais visible par l'utilisateur n'est pas concerné.
 
+[2.0.0]: https://github.com/celmax85/VentoyIsoUpdater/compare/v1.3.0...v2.0.0
 [1.3.0]: https://github.com/celmax85/VentoyIsoUpdater/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/celmax85/VentoyIsoUpdater/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/celmax85/VentoyIsoUpdater/compare/v1.1.0...v1.1.1

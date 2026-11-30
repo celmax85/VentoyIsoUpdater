@@ -55,7 +55,7 @@ def read_app_version() -> str:
         with open(os.path.join(BASE_DIR, "pyproject.toml"), "rb") as f:
             return tomllib.load(f)["project"]["version"]
     except Exception:
-        return "1.3.0"
+        return "2.0.0"
 
 
 def load_fonts() -> list[str]:
