@@ -3,4 +3,7 @@ requests>=2.33.0,<3.0.0
 packaging>=23.0,<27.0
 # Qt Quick interface (gui_qt/). Essentials = QtCore/Gui/Widgets/Qml/Quick/Svg,
 # without the ~500 MB of add-ons of the full PySide6 wheel.
-PySide6-Essentials>=6.8,<7.0
+# != 6.12.0: under Python 3.11 its bool signals drop a reference to True /
+# False on every emission and the app aborts ("bool_dealloc"); see
+# tests/test_gui_qt.py::test_bool_signals_keep_their_references.
+PySide6-Essentials>=6.8,<7.0,!=6.12.0

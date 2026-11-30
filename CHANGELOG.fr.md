@@ -20,6 +20,7 @@ Format basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Corrigé
 - `install.sh` cherchait le binaire dans `dist/` alors que `build.sh` le place dans `dist/linux/`.
+- PySide6 6.12.0 est exclu : sous Python 3.11, chaque émission d'un signal booléen retire une référence à `True`/`False`, et l'appli s'arrête net au bout de quelques milliers (« bool_dealloc »). Un test le détecte.
 
 ## [1.3.0] — 2026-11-21
 
