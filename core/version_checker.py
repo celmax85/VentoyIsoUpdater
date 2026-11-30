@@ -258,3 +258,47 @@ def check_all(
                 on_result(result)
 
     return results
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+#  Single-distro lookups (Qt interface: "+ Ajouter", version browser)
+# ──────────────────────────────────────────────────────────────────────────────
+
+from core.logger import logger  # noqa: E402
+
+MANUAL_CHECKERS = ("windows",)   # no public download link: the user downloads by hand
+
+
+def get_checker(distro_cfg: dict):
+    """The checker for one entry of distros.json, or None if it has none."""
+    _load_checkers()
+    cls = _CHECKER_REGISTRY.get(distro_cfg.get("checker"))
+    if cls is None:
+        return None
+    return cls(variant=distro_cfg.get("checker_variant"),
+               arch=distro_cfg.get("checker_arch", "amd64"))
+
+
+def fetch_latest(distro_cfg: dict):
+    """Latest VersionInfo of a distro (None: no checker, offline...)."""
+    checker = get_checker(distro_cfg)
+    if checker is None:
+        return None
+    try:
+        return checker.get_latest_version()
+    except Exception as e:
+        logger.warning("Latest version of %s unavailable: %s", distro_cfg.get("id"), e)
+        return None
+
+
+def fetch_all_versions(distro_cfg: dict) -> list:
+    """Every version a distro's source lists (newest first when the source
+    orders them so); [] when unavailable."""
+    checker = get_checker(distro_cfg)
+    if checker is None:
+        return []
+    try:
+        return [v for v in checker.get_all_versions() if v is not None]
+    except Exception as e:
+        logger.warning("Versions of %s unavailable: %s", distro_cfg.get("id"), e)
+        return []

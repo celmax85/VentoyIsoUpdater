@@ -203,3 +203,167 @@ def download_logo(
         return False, "Délai d'attente dépassé"
     except Exception as e:
         return False, str(e)[:80]
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+#  Resumable downloads (Qt interface: global queue with pause, resume after
+#  a connection cut and rate limit). download_file() above is unchanged.
+# ──────────────────────────────────────────────────────────────────────────────
+
+class DownloadCancelled(DownloadError):
+    """Stopped on request (pause or cancel): the .part file is kept."""
+
+
+class DownloadInterrupted(DownloadError):
+    """Connection lost: the .part file is kept and the download can resume."""
+
+
+class NotEnoughSpace(DownloadError):
+    def __init__(self, needed: int, free: int):
+        super().__init__(f"Espace insuffisant : {needed} octets nécessaires, {free} disponibles")
+        self.needed, self.free = needed, free
+
+
+class RateLimiter:
+    """Token bucket shared by downloads; bytes_per_s = 0 means unlimited.
+    The rate can be changed while a download runs."""
+
+    def __init__(self, bytes_per_s: int = 0, clock=None, sleep=None):
+        import time as _time
+        self._clock = clock or _time.monotonic
+        self._sleep = sleep or _time.sleep
+        self._lock = threading.Lock()
+        self._rate = max(0, int(bytes_per_s))
+        self._allowance = float(self._rate)
+        self._last = self._clock()
+
+    @property
+    def rate(self) -> int:
+        return self._rate
+
+    def set_rate(self, bytes_per_s: int) -> None:
+        with self._lock:
+            self._rate = max(0, int(bytes_per_s))
+            self._allowance = min(self._allowance, float(self._rate))
+
+    def consume(self, n: int, cancelled: Optional[Callable[[], bool]] = None) -> None:
+        """Blocks until `n` bytes may go through (returns early if cancelled)."""
+        while True:
+            with self._lock:
+                now = self._clock()
+                rate = self._rate
+                if rate <= 0:
+                    self._last = now
+                    return
+                self._allowance = min(float(rate), self._allowance + (now - self._last) * rate)
+                self._last = now
+                if self._allowance >= min(n, rate):
+                    self._allowance -= n
+                    return
+                wait = (min(n, rate) - self._allowance) / rate
+            if cancelled and cancelled():
+                return
+            self._sleep(min(wait, 0.25))
+
+
+def partial_path(dest_path: str) -> str:
+    return dest_path + ".part"
+
+
+def download_resumable(
+    url: str,
+    dest_path: str,
+    on_progress: Optional[Callable[[int, int], None]] = None,
+    checksum: Optional[str] = None,
+    checksum_type: str = "sha256",
+    cancel_event: Optional[threading.Event] = None,
+    rate_limiter: Optional[RateLimiter] = None,
+    check_space: bool = True,
+    chunk_size: int = 256 * 1024,
+    session=None,
+) -> str:
+    """
+    Downloads `url` to `dest_path`, resuming `dest_path + ".part"` with an
+    HTTP Range request when it exists (servers that ignore Range restart
+    from zero). Returns the final path (a zipped disk image is unwrapped,
+    like download_file()).
+
+    Raises DownloadCancelled (cancel_event set: pause or cancel, the .part
+    is kept), DownloadInterrupted (network error: the .part is kept),
+    NotEnoughSpace, or DownloadError (HTTP error, checksum mismatch: the
+    .part is removed when its content is wrong).
+    """
+    tmp_path = partial_path(dest_path)
+    http = session or requests
+    cancelled = (lambda: cancel_event.is_set()) if cancel_event else (lambda: False)
+    if cancelled():
+        raise DownloadCancelled("Téléchargement annulé")
+
+    offset = os.path.getsize(tmp_path) if os.path.isfile(tmp_path) else 0
+    headers = {"Range": f"bytes={offset}-"} if offset else {}
+    try:
+        resp = http.get(url, stream=True, timeout=(15, 30), headers=headers)
+    except requests.RequestException as e:
+        raise DownloadInterrupted(f"Connexion impossible : {e}") from e
+
+    with resp:
+        if resp.status_code == 416 and offset:
+            # Range not satisfiable: the .part is already complete (or junk)
+            total = offset
+        else:
+            try:
+                resp.raise_for_status()
+            except requests.HTTPError as e:
+                if resp.status_code >= 500 or resp.status_code == 429:
+                    raise DownloadInterrupted(f"HTTP {resp.status_code}") from e
+                raise DownloadError(f"HTTP {resp.status_code}") from e
+            if offset and resp.status_code != 206:
+                offset = 0          # no resume support: start again
+            length = int(resp.headers.get("content-length") or 0)
+            total = offset + length if length else 0
+
+            if check_space and length:
+                folder = os.path.dirname(os.path.abspath(dest_path))
+                free = shutil.disk_usage(folder).free
+                if free < length:
+                    raise NotEnoughSpace(length, free)
+
+            done = offset
+            if on_progress:
+                on_progress(done, total)
+            try:
+                with open(tmp_path, "ab" if offset else "wb") as f:
+                    for chunk in resp.iter_content(chunk_size=chunk_size):
+                        if cancelled():
+                            raise DownloadCancelled("Téléchargement annulé")
+                        if not chunk:
+                            continue
+                        if rate_limiter:
+                            rate_limiter.consume(len(chunk), cancelled)
+                        f.write(chunk)
+                        done += len(chunk)
+                        if on_progress:
+                            on_progress(done, total)
+            except (requests.RequestException, ConnectionError, TimeoutError) as e:
+                raise DownloadInterrupted(f"Connexion perdue : {e}") from e
+            if total and done < total:
+                raise DownloadInterrupted("Connexion perdue : fichier incomplet")
+
+    if checksum:
+        from core.iso_manager import compute_checksum, checksum_matches
+        try:
+            computed = compute_checksum(tmp_path, checksum_type or "sha256",
+                                        cancelled=cancelled)
+        except ValueError:
+            computed = None     # unsupported algorithm: nothing to compare
+            checksum = None
+        if checksum and computed is None:
+            raise DownloadCancelled("Téléchargement annulé")
+        if checksum and not checksum_matches(computed, checksum):
+            os.remove(tmp_path)
+            raise DownloadError(f"Checksum invalide : attendu {checksum}, obtenu {computed}")
+
+    os.replace(tmp_path, dest_path)
+    if dest_path.lower().endswith(".zip"):
+        return _unwrap_disk_image_zip(dest_path)
+    return dest_path

@@ -14,7 +14,16 @@
       "logo_filename": "ubuntu.png",
       "logo_url": "local:ubuntu.png",
       "homepage": "https://ubuntu.com/download/desktop",
-      "grub_class": "ubuntu"
+      "grub_class": "ubuntu",
+      "summary": {
+        "fr": "Le Linux le plus répandu, énormément d'aide en ligne.",
+        "en": "The most widespread Linux, with plenty of help online."
+      },
+      "level": "beginner",
+      "needs": [
+        "linux"
+      ],
+      "approx_size_mb": 6300
     },
     {
       "id": "ubuntu_server",
@@ -29,7 +38,12 @@
       "logo_filename": "ubuntu.png",
       "logo_url": "local:ubuntu.png",
       "homepage": "https://ubuntu.com/download/server",
-      "grub_class": "ubuntu"
+      "grub_class": "ubuntu",
+      "summary": {
+        "fr": "La version serveur d'Ubuntu, sans interface graphique.",
+        "en": "Ubuntu's server edition, without a desktop."
+      },
+      "level": "intermediate"
     },
     {
       "id": "ubuntu_server_arm64",
@@ -45,7 +59,12 @@
       "logo_url": "local:ubuntu.png",
       "homepage": "https://ubuntu.com/download/server",
       "grub_class": "ubuntu",
-      "checker_arch": "arm64"
+      "checker_arch": "arm64",
+      "summary": {
+        "fr": "La version serveur d'Ubuntu, sans interface graphique. Version pour processeurs ARM64.",
+        "en": "Ubuntu's server edition, without a desktop. Build for ARM64 processors."
+      },
+      "level": "intermediate"
     },
     {
       "id": "debian",
@@ -60,7 +79,16 @@
       "logo_filename": "debian.png",
       "logo_url": "local:debian.png",
       "homepage": "https://www.debian.org/distrib/netinst",
-      "grub_class": "debian"
+      "grub_class": "debian",
+      "summary": {
+        "fr": "La base solide de la plupart des serveurs.",
+        "en": "The solid base of most servers."
+      },
+      "level": "intermediate",
+      "needs": [
+        "server"
+      ],
+      "approx_size_mb": 754
     },
     {
       "id": "debian_arm64",
@@ -76,7 +104,12 @@
       "logo_url": "local:debian.png",
       "homepage": "https://www.debian.org/distrib/netinst",
       "grub_class": "debian",
-      "checker_arch": "arm64"
+      "checker_arch": "arm64",
+      "summary": {
+        "fr": "La base solide de la plupart des serveurs. Version pour processeurs ARM64.",
+        "en": "The solid base of most servers. Build for ARM64 processors."
+      },
+      "level": "intermediate"
     },
     {
       "id": "fedora_workstation",
@@ -92,7 +125,16 @@
       "logo_filename": "fedora.png",
       "logo_url": "local:fedora.png",
       "homepage": "https://fedoraproject.org/workstation/download",
-      "grub_class": "fedora"
+      "grub_class": "fedora",
+      "summary": {
+        "fr": "Moderne et à jour, pour ceux qui aiment les nouveautés.",
+        "en": "Modern and up to date, for those who like new things."
+      },
+      "level": "intermediate",
+      "needs": [
+        "linux"
+      ],
+      "approx_size_mb": 2300
     },
     {
       "id": "fedora_server",
@@ -108,7 +150,12 @@
       "logo_filename": "fedora.png",
       "logo_url": "local:fedora.png",
       "homepage": "https://fedoraproject.org/server/download",
-      "grub_class": "fedora"
+      "grub_class": "fedora",
+      "summary": {
+        "fr": "Fedora pour serveurs, avec les technologies les plus récentes.",
+        "en": "Fedora for servers, with the latest technologies."
+      },
+      "level": "advanced"
     },
     {
       "id": "linuxmint_cinnamon",
@@ -123,7 +170,16 @@
       "logo_filename": "linuxmint.png",
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/mint.png",
       "homepage": "https://www.linuxmint.com/download.php",
-      "grub_class": "linuxmint"
+      "grub_class": "linuxmint",
+      "summary": {
+        "fr": "Ressemble à Windows, parfait pour un premier Linux.",
+        "en": "Looks like Windows, perfect for a first Linux."
+      },
+      "level": "beginner",
+      "needs": [
+        "linux"
+      ],
+      "approx_size_mb": 2900
     },
     {
       "id": "linuxmint_mate",
@@ -138,7 +194,12 @@
       "logo_filename": "linuxmint.png",
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/mint.png",
       "homepage": "https://www.linuxmint.com/download.php",
-      "grub_class": "linuxmint"
+      "grub_class": "linuxmint",
+      "summary": {
+        "fr": "Linux Mint avec un bureau classique et léger.",
+        "en": "Linux Mint with a classic, light desktop."
+      },
+      "level": "beginner"
     },
     {
       "id": "linuxmint_xfce",
@@ -153,7 +214,12 @@
       "logo_filename": "linuxmint.png",
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/mint.png",
       "homepage": "https://www.linuxmint.com/download.php",
-      "grub_class": "linuxmint"
+      "grub_class": "linuxmint",
+      "summary": {
+        "fr": "Linux Mint très léger, idéal pour les vieux PC.",
+        "en": "Very light Linux Mint, ideal for old PCs."
+      },
+      "level": "beginner"
     },
     {
       "id": "arch",
@@ -168,7 +234,12 @@
       "logo_filename": "arch.png",
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/arch.png",
       "homepage": "https://archlinux.org/download",
-      "grub_class": "arch"
+      "grub_class": "arch",
+      "summary": {
+        "fr": "Un Linux minimal que l'on assemble soi-même, toujours à jour.",
+        "en": "A minimal Linux you build yourself, always up to date."
+      },
+      "level": "advanced"
     },
     {
       "id": "manjaro_kde",
@@ -183,7 +254,12 @@
       "logo_filename": "manjaro.png",
       "logo_url": "local:manjaro.png",
       "homepage": "https://manjaro.org/download/",
-      "grub_class": "manjaro"
+      "grub_class": "manjaro",
+      "summary": {
+        "fr": "Basé sur Arch mais simple à installer, bureau Plasma.",
+        "en": "Based on Arch but easy to install, Plasma desktop."
+      },
+      "level": "intermediate"
     },
     {
       "id": "manjaro_gnome",
@@ -198,7 +274,12 @@
       "logo_filename": "manjaro.png",
       "logo_url": "local:manjaro.png",
       "homepage": "https://manjaro.org/download/",
-      "grub_class": "manjaro"
+      "grub_class": "manjaro",
+      "summary": {
+        "fr": "Basé sur Arch mais simple à installer, bureau GNOME.",
+        "en": "Based on Arch but easy to install, GNOME desktop."
+      },
+      "level": "intermediate"
     },
     {
       "id": "manjaro_xfce",
@@ -213,7 +294,12 @@
       "logo_filename": "manjaro.png",
       "logo_url": "local:manjaro.png",
       "homepage": "https://manjaro.org/download/",
-      "grub_class": "manjaro"
+      "grub_class": "manjaro",
+      "summary": {
+        "fr": "Manjaro léger, bureau Xfce.",
+        "en": "Light Manjaro, Xfce desktop."
+      },
+      "level": "intermediate"
     },
     {
       "id": "endeavouros",
@@ -228,7 +314,12 @@
       "logo_filename": "endeavouros.png",
       "logo_url": "local:endeavouros.png",
       "homepage": "https://endeavouros.com/",
-      "grub_class": "endeavouros"
+      "grub_class": "endeavouros",
+      "summary": {
+        "fr": "Arch avec un installateur facile et une communauté accueillante.",
+        "en": "Arch with an easy installer and a friendly community."
+      },
+      "level": "intermediate"
     },
     {
       "id": "opensuse_leap",
@@ -243,7 +334,12 @@
       "logo_filename": "opensuse.png",
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/suse.png",
       "homepage": "https://get.opensuse.org/leap/",
-      "grub_class": "opensuse"
+      "grub_class": "opensuse",
+      "summary": {
+        "fr": "Stable et soigné, avec de bons outils d'administration.",
+        "en": "Stable and polished, with good admin tools."
+      },
+      "level": "intermediate"
     },
     {
       "id": "opensuse_tumbleweed",
@@ -258,7 +354,12 @@
       "logo_filename": "opensuse.png",
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/suse.png",
       "homepage": "https://get.opensuse.org/tumbleweed/",
-      "grub_class": "opensuse"
+      "grub_class": "opensuse",
+      "summary": {
+        "fr": "openSUSE en mise à jour continue, testée avant publication.",
+        "en": "Rolling openSUSE, tested before release."
+      },
+      "level": "intermediate"
     },
     {
       "id": "opensuse_tumbleweed_arm64",
@@ -274,7 +375,12 @@
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/suse.png",
       "homepage": "https://get.opensuse.org/tumbleweed/",
       "grub_class": "opensuse",
-      "checker_arch": "arm64"
+      "checker_arch": "arm64",
+      "summary": {
+        "fr": "openSUSE en mise à jour continue, testée avant publication. Version pour processeurs ARM64.",
+        "en": "Rolling openSUSE, tested before release. Build for ARM64 processors."
+      },
+      "level": "intermediate"
     },
     {
       "id": "popos_intel",
@@ -289,7 +395,16 @@
       "logo_filename": "popos.png",
       "logo_url": "local:Pop!OS.png",
       "homepage": "https://pop.system76.com/",
-      "grub_class": "popos"
+      "grub_class": "popos",
+      "summary": {
+        "fr": "Soigné et pratique, pour les PC Intel ou AMD.",
+        "en": "Polished and practical, for Intel or AMD PCs."
+      },
+      "level": "beginner",
+      "needs": [
+        "linux"
+      ],
+      "approx_size_mb": 2600
     },
     {
       "id": "popos_nvidia",
@@ -304,7 +419,13 @@
       "logo_filename": "popos.png",
       "logo_url": "local:Pop!OS.png",
       "homepage": "https://pop.system76.com/",
-      "grub_class": "popos"
+      "grub_class": "popos",
+      "summary": {
+        "fr": "Soigné et pratique, bien pour les cartes Nvidia.",
+        "en": "Polished and practical, great with Nvidia cards."
+      },
+      "level": "beginner",
+      "approx_size_mb": 2700
     },
     {
       "id": "elementary",
@@ -318,7 +439,12 @@
       "logo_filename": "elementary.png",
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/elementary.png",
       "homepage": "https://elementary.io/",
-      "grub_class": "elementary"
+      "grub_class": "elementary",
+      "summary": {
+        "fr": "Élégant et simple, inspiré de macOS.",
+        "en": "Elegant and simple, inspired by macOS."
+      },
+      "level": "beginner"
     },
     {
       "id": "zorin_core",
@@ -333,7 +459,16 @@
       "logo_filename": "Zorin.png",
       "logo_url": "https://zorin.com/apple-touch-icon.png",
       "homepage": "https://zorin.com/os/download/18/core/",
-      "grub_class": "Zorin"
+      "grub_class": "Zorin",
+      "summary": {
+        "fr": "Interface proche de Windows ou macOS, très accessible.",
+        "en": "A Windows- or macOS-like desktop, very approachable."
+      },
+      "level": "beginner",
+      "needs": [
+        "linux"
+      ],
+      "approx_size_mb": 3400
     },
     {
       "id": "zorin_education",
@@ -348,7 +483,12 @@
       "logo_filename": "Zorin.png",
       "logo_url": "https://zorin.com/apple-touch-icon.png",
       "homepage": "https://zorin.com/os/download/18/education/",
-      "grub_class": "Zorin"
+      "grub_class": "Zorin",
+      "summary": {
+        "fr": "Zorin OS avec des logiciels pour l'école.",
+        "en": "Zorin OS with software for school."
+      },
+      "level": "beginner"
     },
     {
       "id": "mxlinux_xfce",
@@ -363,7 +503,12 @@
       "logo_filename": "mxlinux.png",
       "logo_url": "https://mxlinux.org/wp-content/uploads/sites/2/2020/01/mxlinux-logo.png",
       "homepage": "https://mxlinux.org/download-links/",
-      "grub_class": "mxlinux"
+      "grub_class": "mxlinux",
+      "summary": {
+        "fr": "Léger et fiable, avec beaucoup d'outils pratiques.",
+        "en": "Light and reliable, with many handy tools."
+      },
+      "level": "beginner"
     },
     {
       "id": "mxlinux_kde",
@@ -378,7 +523,12 @@
       "logo_filename": "mxlinux.png",
       "logo_url": "https://mxlinux.org/wp-content/uploads/sites/2/2020/01/mxlinux-logo.png",
       "homepage": "https://mxlinux.org/download-links/",
-      "grub_class": "mxlinux"
+      "grub_class": "mxlinux",
+      "summary": {
+        "fr": "MX Linux avec le bureau Plasma.",
+        "en": "MX Linux with the Plasma desktop."
+      },
+      "level": "beginner"
     },
     {
       "id": "kali",
@@ -393,7 +543,16 @@
       "logo_filename": "kali.png",
       "logo_url": "local:kali.png",
       "homepage": "https://www.kali.org/get-kali",
-      "grub_class": "kali"
+      "grub_class": "kali",
+      "summary": {
+        "fr": "Outils de tests d'intrusion, pour un usage encadré.",
+        "en": "Penetration testing tools, for supervised use."
+      },
+      "level": "advanced",
+      "needs": [
+        "security"
+      ],
+      "approx_size_mb": 4100
     },
     {
       "id": "kali_arm64",
@@ -409,7 +568,12 @@
       "logo_url": "local:kali.png",
       "homepage": "https://www.kali.org/get-kali",
       "grub_class": "kali",
-      "checker_arch": "arm64"
+      "checker_arch": "arm64",
+      "summary": {
+        "fr": "Outils de tests d'intrusion, pour un usage encadré. Version pour processeurs ARM64.",
+        "en": "Penetration testing tools, for supervised use. Build for ARM64 processors."
+      },
+      "level": "advanced"
     },
     {
       "id": "tails",
@@ -424,7 +588,16 @@
       "logo_filename": "tails.png",
       "logo_url": "https://tails.net/favicon.ico",
       "homepage": "https://tails.net/install/download/",
-      "grub_class": "tails"
+      "grub_class": "tails",
+      "summary": {
+        "fr": "Naviguer de façon anonyme, ne laisse aucune trace sur le PC.",
+        "en": "Browse anonymously, leaves no trace on the PC."
+      },
+      "level": "beginner",
+      "needs": [
+        "security"
+      ],
+      "approx_size_mb": 1500
     },
     {
       "id": "nixos_gnome",
@@ -440,7 +613,12 @@
       "logo_filename": "nixos.png",
       "logo_url": "https://nixos.org/logo/nixos-logo-only-hires.png",
       "homepage": "https://nixos.org/download",
-      "grub_class": "nixos"
+      "grub_class": "nixos",
+      "summary": {
+        "fr": "Tout le système décrit dans un fichier, retour arrière facile.",
+        "en": "The whole system described in one file, easy rollback."
+      },
+      "level": "advanced"
     },
     {
       "id": "nixos_minimal",
@@ -455,7 +633,12 @@
       "logo_filename": "nixos.png",
       "logo_url": "https://nixos.org/logo/nixos-logo-only-hires.png",
       "homepage": "https://nixos.org/download",
-      "grub_class": "nixos"
+      "grub_class": "nixos",
+      "summary": {
+        "fr": "NixOS sans bureau, à configurer soi-même.",
+        "en": "NixOS without a desktop, to configure yourself."
+      },
+      "level": "advanced"
     },
     {
       "id": "rocky",
@@ -470,7 +653,12 @@
       "logo_filename": "rocky.png",
       "logo_url": "https://rockylinux.org/favicon.png",
       "homepage": "https://rockylinux.org/download",
-      "grub_class": "rocky"
+      "grub_class": "rocky",
+      "summary": {
+        "fr": "Serveur d'entreprise compatible Red Hat.",
+        "en": "Enterprise server compatible with Red Hat."
+      },
+      "level": "advanced"
     },
     {
       "id": "rocky_arm64",
@@ -486,7 +674,12 @@
       "logo_url": "https://rockylinux.org/favicon.png",
       "homepage": "https://rockylinux.org/download",
       "grub_class": "rocky",
-      "checker_arch": "arm64"
+      "checker_arch": "arm64",
+      "summary": {
+        "fr": "Serveur d'entreprise compatible Red Hat. Version pour processeurs ARM64.",
+        "en": "Enterprise server compatible with Red Hat. Build for ARM64 processors."
+      },
+      "level": "advanced"
     },
     {
       "id": "almalinux",
@@ -501,7 +694,16 @@
       "logo_filename": "almalinux.png",
       "logo_url": "local:almalinux.png",
       "homepage": "https://almalinux.org/get-almalinux",
-      "grub_class": "almalinux"
+      "grub_class": "almalinux",
+      "summary": {
+        "fr": "Serveur d'entreprise compatible Red Hat.",
+        "en": "Enterprise server compatible with Red Hat."
+      },
+      "level": "advanced",
+      "needs": [
+        "server"
+      ],
+      "approx_size_mb": 11400
     },
     {
       "id": "almalinux_arm64",
@@ -517,7 +719,12 @@
       "logo_url": "local:almalinux.png",
       "homepage": "https://almalinux.org/get-almalinux",
       "grub_class": "almalinux",
-      "checker_arch": "arm64"
+      "checker_arch": "arm64",
+      "summary": {
+        "fr": "Serveur d'entreprise compatible Red Hat. Version pour processeurs ARM64.",
+        "en": "Enterprise server compatible with Red Hat. Build for ARM64 processors."
+      },
+      "level": "advanced"
     },
     {
       "id": "garuda_dr460nized",
@@ -532,7 +739,12 @@
       "logo_filename": "garuda.png",
       "logo_url": "https://garudalinux.org/favicon.ico",
       "homepage": "https://garudalinux.org/downloads",
-      "grub_class": "garuda"
+      "grub_class": "garuda",
+      "summary": {
+        "fr": "Basé sur Arch, très visuel et rapide.",
+        "en": "Arch-based, very visual and fast."
+      },
+      "level": "intermediate"
     },
     {
       "id": "garuda_kde",
@@ -547,7 +759,12 @@
       "logo_filename": "garuda.png",
       "logo_url": "https://garudalinux.org/favicon.ico",
       "homepage": "https://garudalinux.org/downloads",
-      "grub_class": "garuda"
+      "grub_class": "garuda",
+      "summary": {
+        "fr": "Garuda avec un Plasma plus sobre.",
+        "en": "Garuda with a plainer Plasma."
+      },
+      "level": "intermediate"
     },
     {
       "id": "garuda_dr460nized_gaming",
@@ -562,7 +779,12 @@
       "logo_filename": "garuda.png",
       "logo_url": "https://garudalinux.org/favicon.ico",
       "homepage": "https://garudalinux.org/downloads",
-      "grub_class": "garuda"
+      "grub_class": "garuda",
+      "summary": {
+        "fr": "Garuda livré avec les outils pour jouer.",
+        "en": "Garuda shipped with gaming tools."
+      },
+      "level": "intermediate"
     },
     {
       "id": "garuda_gnome",
@@ -577,7 +799,12 @@
       "logo_filename": "garuda.png",
       "logo_url": "https://garudalinux.org/favicon.ico",
       "homepage": "https://garudalinux.org/downloads",
-      "grub_class": "garuda"
+      "grub_class": "garuda",
+      "summary": {
+        "fr": "Garuda avec le bureau GNOME.",
+        "en": "Garuda with the GNOME desktop."
+      },
+      "level": "intermediate"
     },
     {
       "id": "garuda_cinnamon",
@@ -592,7 +819,12 @@
       "logo_filename": "garuda.png",
       "logo_url": "https://garudalinux.org/favicon.ico",
       "homepage": "https://garudalinux.org/downloads",
-      "grub_class": "garuda"
+      "grub_class": "garuda",
+      "summary": {
+        "fr": "Garuda avec le bureau Cinnamon.",
+        "en": "Garuda with the Cinnamon desktop."
+      },
+      "level": "intermediate"
     },
     {
       "id": "garuda_xfce",
@@ -607,7 +839,12 @@
       "logo_filename": "garuda.png",
       "logo_url": "https://garudalinux.org/favicon.ico",
       "homepage": "https://garudalinux.org/downloads",
-      "grub_class": "garuda"
+      "grub_class": "garuda",
+      "summary": {
+        "fr": "Garuda léger, bureau Xfce.",
+        "en": "Light Garuda, Xfce desktop."
+      },
+      "level": "intermediate"
     },
     {
       "id": "garuda_hyprland",
@@ -622,7 +859,12 @@
       "logo_filename": "garuda.png",
       "logo_url": "https://garudalinux.org/favicon.ico",
       "homepage": "https://garudalinux.org/downloads",
-      "grub_class": "garuda"
+      "grub_class": "garuda",
+      "summary": {
+        "fr": "Garuda avec un gestionnaire de fenêtres en mosaïque animé.",
+        "en": "Garuda with an animated tiling window manager."
+      },
+      "level": "advanced"
     },
     {
       "id": "garuda_sway",
@@ -637,7 +879,12 @@
       "logo_filename": "garuda.png",
       "logo_url": "https://garudalinux.org/favicon.ico",
       "homepage": "https://garudalinux.org/downloads",
-      "grub_class": "garuda"
+      "grub_class": "garuda",
+      "summary": {
+        "fr": "Garuda avec le gestionnaire en mosaïque Sway.",
+        "en": "Garuda with the Sway tiling manager."
+      },
+      "level": "advanced"
     },
     {
       "id": "garuda_i3",
@@ -652,7 +899,12 @@
       "logo_filename": "garuda.png",
       "logo_url": "https://garudalinux.org/favicon.ico",
       "homepage": "https://garudalinux.org/downloads",
-      "grub_class": "garuda"
+      "grub_class": "garuda",
+      "summary": {
+        "fr": "Garuda avec le gestionnaire en mosaïque i3.",
+        "en": "Garuda with the i3 tiling manager."
+      },
+      "level": "advanced"
     },
     {
       "id": "garuda_mokka",
@@ -667,7 +919,12 @@
       "logo_filename": "garuda.png",
       "logo_url": "https://garudalinux.org/favicon.ico",
       "homepage": "https://garudalinux.org/downloads",
-      "grub_class": "garuda"
+      "grub_class": "garuda",
+      "summary": {
+        "fr": "Garuda minimaliste au clavier.",
+        "en": "Minimal, keyboard-driven Garuda."
+      },
+      "level": "advanced"
     },
     {
       "id": "freebsd",
@@ -682,7 +939,12 @@
       "logo_filename": "freebsd.png",
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/freebsd.png",
       "homepage": "https://www.freebsd.org/where/",
-      "grub_class": "freebsd"
+      "grub_class": "freebsd",
+      "summary": {
+        "fr": "Système Unix réputé pour sa fiabilité, surtout en serveur.",
+        "en": "A Unix system known for its reliability, mostly on servers."
+      },
+      "level": "advanced"
     },
     {
       "id": "freebsd_arm64",
@@ -698,7 +960,12 @@
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/freebsd.png",
       "homepage": "https://www.freebsd.org/where/",
       "grub_class": "freebsd",
-      "checker_arch": "arm64"
+      "checker_arch": "arm64",
+      "summary": {
+        "fr": "Système Unix réputé pour sa fiabilité, surtout en serveur. Version pour processeurs ARM64.",
+        "en": "A Unix system known for its reliability, mostly on servers. Build for ARM64 processors."
+      },
+      "level": "advanced"
     },
     {
       "id": "bazzite",
@@ -713,7 +980,16 @@
       "logo_filename": "bazzite.png",
       "logo_url": "https://bazzite.gg/favicon.ico",
       "homepage": "https://bazzite.gg/",
-      "grub_class": "bazzite"
+      "grub_class": "bazzite",
+      "summary": {
+        "fr": "Façon Steam Deck, prêt à jouer dès l'installation.",
+        "en": "Steam Deck style, ready to play right after install."
+      },
+      "level": "beginner",
+      "needs": [
+        "gaming"
+      ],
+      "approx_size_mb": 8100
     },
     {
       "id": "bazzite_deck",
@@ -728,7 +1004,12 @@
       "logo_filename": "bazzite.png",
       "logo_url": "https://bazzite.gg/favicon.ico",
       "homepage": "https://bazzite.gg/",
-      "grub_class": "bazzite"
+      "grub_class": "bazzite",
+      "summary": {
+        "fr": "Bazzite pour Steam Deck et PC branchés à la télé.",
+        "en": "Bazzite for the Steam Deck and TV-connected PCs."
+      },
+      "level": "beginner"
     },
     {
       "id": "nobara",
@@ -743,7 +1024,16 @@
       "logo_filename": "nobara.png",
       "logo_url": "local:nobara.png",
       "homepage": "https://nobaraproject.org/download-nobara/",
-      "grub_class": "nobara"
+      "grub_class": "nobara",
+      "summary": {
+        "fr": "Fedora optimisé jeux et streaming.",
+        "en": "Fedora tuned for gaming and streaming."
+      },
+      "level": "intermediate",
+      "needs": [
+        "gaming"
+      ],
+      "approx_size_mb": 4300
     },
     {
       "id": "chimeraos",
@@ -758,7 +1048,12 @@
       "logo_filename": "chimeraos.png",
       "logo_url": "https://chimeraos.org/favicon.ico",
       "homepage": "https://chimeraos.org/",
-      "grub_class": "chimeraos"
+      "grub_class": "chimeraos",
+      "summary": {
+        "fr": "Transforme le PC en console de salon Steam.",
+        "en": "Turns the PC into a Steam living-room console."
+      },
+      "level": "beginner"
     },
     {
       "id": "batocera",
@@ -773,7 +1068,16 @@
       "logo_filename": "batocera.png",
       "logo_url": "https://batocera.org/favicon.ico",
       "homepage": "https://batocera.org/",
-      "grub_class": "batocera"
+      "grub_class": "batocera",
+      "summary": {
+        "fr": "Rétrogaming : transforme le PC en console.",
+        "en": "Retro gaming: turns the PC into a console."
+      },
+      "level": "beginner",
+      "needs": [
+        "gaming"
+      ],
+      "approx_size_mb": 3200
     },
     {
       "id": "proxmox",
@@ -788,7 +1092,16 @@
       "logo_filename": "proxmox.png",
       "logo_url": "local:proxmox.png",
       "homepage": "https://www.proxmox.com/en/downloads",
-      "grub_class": "proxmox"
+      "grub_class": "proxmox",
+      "summary": {
+        "fr": "Héberger des machines virtuelles sur un seul PC.",
+        "en": "Host virtual machines on a single PC."
+      },
+      "level": "advanced",
+      "needs": [
+        "server"
+      ],
+      "approx_size_mb": 1600
     },
     {
       "id": "proxmox_arm64",
@@ -804,7 +1117,12 @@
       "logo_url": "local:proxmox.png",
       "homepage": "https://www.proxmox.com/en/downloads",
       "grub_class": "proxmox",
-      "checker_arch": "arm64"
+      "checker_arch": "arm64",
+      "summary": {
+        "fr": "Héberger des machines virtuelles sur un seul PC. Version pour processeurs ARM64.",
+        "en": "Host virtual machines on a single PC. Build for ARM64 processors."
+      },
+      "level": "advanced"
     },
     {
       "id": "truenas_scale",
@@ -820,7 +1138,16 @@
       "logo_filename": "truenas.png",
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/freenas.png",
       "homepage": "https://www.truenas.com/truenas-scale/",
-      "grub_class": "truenas"
+      "grub_class": "truenas",
+      "summary": {
+        "fr": "Faire un serveur de stockage (NAS) à la maison.",
+        "en": "Build a home storage server (NAS)."
+      },
+      "level": "intermediate",
+      "needs": [
+        "server"
+      ],
+      "approx_size_mb": 1800
     },
     {
       "id": "opnsense",
@@ -835,7 +1162,12 @@
       "logo_filename": "opnsense.png",
       "logo_url": "https://opnsense.org/favicon.ico",
       "homepage": "https://opnsense.org/download/",
-      "grub_class": "opnsense"
+      "grub_class": "opnsense",
+      "summary": {
+        "fr": "Pare-feu et routeur pour protéger un réseau.",
+        "en": "Firewall and router to protect a network."
+      },
+      "level": "advanced"
     },
     {
       "id": "windows10",
@@ -851,7 +1183,12 @@
       "logo_filename": "windows.png",
       "logo_url": "local:windows.png",
       "homepage": "https://www.microsoft.com/software-download/windows10ISO",
-      "grub_class": "windows"
+      "grub_class": "windows",
+      "summary": {
+        "fr": "Installer ou réinstaller Windows 10. Téléchargement manuel depuis Microsoft.",
+        "en": "Install or reinstall Windows 10. Manual download from Microsoft."
+      },
+      "level": "beginner"
     },
     {
       "id": "windows11",
@@ -867,7 +1204,16 @@
       "logo_filename": "windows.png",
       "logo_url": "local:windows.png",
       "homepage": "https://www.microsoft.com/software-download/windows11",
-      "grub_class": "windows"
+      "grub_class": "windows",
+      "summary": {
+        "fr": "Installer ou réinstaller Windows. Téléchargement manuel depuis Microsoft.",
+        "en": "Install or reinstall Windows. Manual download from Microsoft."
+      },
+      "level": "beginner",
+      "needs": [
+        "windows"
+      ],
+      "approx_size_mb": 7400
     },
     {
       "id": "windows_server_2025",
@@ -882,7 +1228,12 @@
       "logo_filename": "windows.png",
       "logo_url": "local:windows.png",
       "homepage": "https://www.microsoft.com/en-us/evalcenter/evaluate-windows-server-2025",
-      "grub_class": "windows"
+      "grub_class": "windows",
+      "summary": {
+        "fr": "Serveur Windows, version d'évaluation de Microsoft.",
+        "en": "Windows server, Microsoft evaluation version."
+      },
+      "level": "advanced"
     },
     {
       "id": "windows_server_2022",
@@ -897,7 +1248,12 @@
       "logo_filename": "windows.png",
       "logo_url": "local:windows.png",
       "homepage": "https://www.microsoft.com/en-us/evalcenter/evaluate-windows-server-2022",
-      "grub_class": "windows"
+      "grub_class": "windows",
+      "summary": {
+        "fr": "Serveur Windows 2022, version d'évaluation.",
+        "en": "Windows Server 2022, evaluation version."
+      },
+      "level": "advanced"
     },
     {
       "id": "windows_server_2019",
@@ -912,7 +1268,12 @@
       "logo_filename": "windows.png",
       "logo_url": "local:windows.png",
       "homepage": "https://www.microsoft.com/en-us/evalcenter/evaluate-windows-server-2019",
-      "grub_class": "windows"
+      "grub_class": "windows",
+      "summary": {
+        "fr": "Serveur Windows 2019, version d'évaluation.",
+        "en": "Windows Server 2019, evaluation version."
+      },
+      "level": "advanced"
     },
     {
       "id": "kubuntu",
@@ -927,7 +1288,12 @@
       "logo_filename": "kubuntu.png",
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/kubuntu.png",
       "homepage": "https://kubuntu.org/getkubuntu/",
-      "grub_class": "kubuntu"
+      "grub_class": "kubuntu",
+      "summary": {
+        "fr": "Ubuntu avec le bureau Plasma, très personnalisable.",
+        "en": "Ubuntu with the Plasma desktop, very customisable."
+      },
+      "level": "beginner"
     },
     {
       "id": "xubuntu",
@@ -942,7 +1308,12 @@
       "logo_filename": "xubuntu.png",
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/xubuntu.png",
       "homepage": "https://xubuntu.org/download/",
-      "grub_class": "xubuntu"
+      "grub_class": "xubuntu",
+      "summary": {
+        "fr": "Ubuntu léger, bureau Xfce.",
+        "en": "Light Ubuntu, Xfce desktop."
+      },
+      "level": "beginner"
     },
     {
       "id": "lubuntu",
@@ -957,7 +1328,12 @@
       "logo_filename": "lubuntu.png",
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/lubuntu.png",
       "homepage": "https://lubuntu.me/downloads/",
-      "grub_class": "lubuntu"
+      "grub_class": "lubuntu",
+      "summary": {
+        "fr": "Ubuntu très léger pour les vieux PC.",
+        "en": "Very light Ubuntu for old PCs."
+      },
+      "level": "beginner"
     },
     {
       "id": "ubuntu_mate",
@@ -972,7 +1348,12 @@
       "logo_filename": "ubuntu-mate.png",
       "logo_url": "local:ubuntu.png",
       "homepage": "https://ubuntu-mate.org/download/",
-      "grub_class": "ubuntu-mate"
+      "grub_class": "ubuntu-mate",
+      "summary": {
+        "fr": "Ubuntu avec un bureau classique et simple.",
+        "en": "Ubuntu with a classic, simple desktop."
+      },
+      "level": "beginner"
     },
     {
       "id": "ubuntu_budgie",
@@ -987,7 +1368,12 @@
       "logo_filename": "ubuntu-budgie.png",
       "logo_url": "local:ubuntu.png",
       "homepage": "https://ubuntubudgie.org/downloads/",
-      "grub_class": "ubuntu-budgie"
+      "grub_class": "ubuntu-budgie",
+      "summary": {
+        "fr": "Ubuntu avec le bureau Budgie, élégant et simple.",
+        "en": "Ubuntu with the Budgie desktop, elegant and simple."
+      },
+      "level": "beginner"
     },
     {
       "id": "ubuntu_studio",
@@ -1002,7 +1388,12 @@
       "logo_filename": "ubuntustudio.png",
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/ubuntustudio.png",
       "homepage": "https://ubuntustudio.org/download/",
-      "grub_class": "ubuntustudio"
+      "grub_class": "ubuntustudio",
+      "summary": {
+        "fr": "Ubuntu pour la création : son, vidéo, graphisme.",
+        "en": "Ubuntu for creators: audio, video, graphics."
+      },
+      "level": "intermediate"
     },
     {
       "id": "fedora_silverblue",
@@ -1017,7 +1408,12 @@
       "logo_filename": "fedora.png",
       "logo_url": "local:fedora.png",
       "homepage": "https://fedoraproject.org/silverblue/download/",
-      "grub_class": "fedora"
+      "grub_class": "fedora",
+      "summary": {
+        "fr": "Fedora dont le système ne se casse pas : mises à jour atomiques.",
+        "en": "An unbreakable Fedora: atomic updates."
+      },
+      "level": "intermediate"
     },
     {
       "id": "fedora_kinoite",
@@ -1032,7 +1428,12 @@
       "logo_filename": "fedora.png",
       "logo_url": "local:fedora.png",
       "homepage": "https://fedoraproject.org/kinoite/download/",
-      "grub_class": "fedora"
+      "grub_class": "fedora",
+      "summary": {
+        "fr": "Fedora atomique avec le bureau Plasma.",
+        "en": "Atomic Fedora with the Plasma desktop."
+      },
+      "level": "intermediate"
     },
     {
       "id": "fedora_kde",
@@ -1050,7 +1451,12 @@
       "logo_filename": "fedora.png",
       "logo_url": "local:fedora.png",
       "homepage": "https://fedoraproject.org/spins/kde/download/",
-      "grub_class": "fedora"
+      "grub_class": "fedora",
+      "summary": {
+        "fr": "Fedora avec le bureau Plasma.",
+        "en": "Fedora with the Plasma desktop."
+      },
+      "level": "intermediate"
     },
     {
       "id": "fedora_xfce",
@@ -1066,7 +1472,12 @@
       "logo_filename": "fedora.png",
       "logo_url": "local:fedora.png",
       "homepage": "https://fedoraproject.org/spins/xfce/download/",
-      "grub_class": "fedora"
+      "grub_class": "fedora",
+      "summary": {
+        "fr": "Fedora léger, bureau Xfce.",
+        "en": "Light Fedora, Xfce desktop."
+      },
+      "level": "intermediate"
     },
     {
       "id": "fedora_cinnamon",
@@ -1082,7 +1493,12 @@
       "logo_filename": "fedora.png",
       "logo_url": "local:fedora.png",
       "homepage": "https://fedoraproject.org/spins/cinnamon/download/",
-      "grub_class": "fedora"
+      "grub_class": "fedora",
+      "summary": {
+        "fr": "Fedora avec le bureau Cinnamon.",
+        "en": "Fedora with the Cinnamon desktop."
+      },
+      "level": "intermediate"
     },
     {
       "id": "fedora_mate",
@@ -1098,7 +1514,12 @@
       "logo_filename": "fedora.png",
       "logo_url": "local:fedora.png",
       "homepage": "https://fedoraproject.org/spins/mate/download/",
-      "grub_class": "fedora"
+      "grub_class": "fedora",
+      "summary": {
+        "fr": "Fedora avec un bureau classique MATE.",
+        "en": "Fedora with a classic MATE desktop."
+      },
+      "level": "intermediate"
     },
     {
       "id": "fedora_lxqt",
@@ -1114,7 +1535,12 @@
       "logo_filename": "fedora.png",
       "logo_url": "local:fedora.png",
       "homepage": "https://fedoraproject.org/spins/lxqt/download/",
-      "grub_class": "fedora"
+      "grub_class": "fedora",
+      "summary": {
+        "fr": "Fedora très léger, bureau LXQt.",
+        "en": "Very light Fedora, LXQt desktop."
+      },
+      "level": "intermediate"
     },
     {
       "id": "kde_neon",
@@ -1130,7 +1556,12 @@
       "logo_filename": "kde_neon.png",
       "logo_url": "https://neon.kde.org/images/logo.png",
       "homepage": "https://neon.kde.org/download",
-      "grub_class": "kde_neon"
+      "grub_class": "kde_neon",
+      "summary": {
+        "fr": "La toute dernière version de Plasma, sur une base Ubuntu.",
+        "en": "The very latest Plasma, on an Ubuntu base."
+      },
+      "level": "intermediate"
     },
     {
       "id": "cachyos",
@@ -1146,7 +1577,16 @@
       "logo_filename": "cachyos.png",
       "logo_url": "local:cachyos.png",
       "homepage": "https://cachyos.org/download/",
-      "grub_class": "cachyos"
+      "grub_class": "cachyos",
+      "summary": {
+        "fr": "Linux très rapide pour PC gamers.",
+        "en": "A very fast Linux for gaming PCs."
+      },
+      "level": "intermediate",
+      "needs": [
+        "gaming"
+      ],
+      "approx_size_mb": 2800
     },
     {
       "id": "deepin",
@@ -1162,7 +1602,12 @@
       "logo_filename": "deepin.png",
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/deepin.png",
       "homepage": "https://www.deepin.org/en/download/",
-      "grub_class": "deepin"
+      "grub_class": "deepin",
+      "summary": {
+        "fr": "Bureau très soigné et original.",
+        "en": "A very polished, original desktop."
+      },
+      "level": "beginner"
     },
     {
       "id": "linux_lite",
@@ -1177,7 +1622,12 @@
       "logo_filename": "linux_lite.png",
       "logo_url": "https://www.linuxliteos.com/images/logo.png",
       "homepage": "https://www.linuxliteos.com/download.html",
-      "grub_class": "linux_lite"
+      "grub_class": "linux_lite",
+      "summary": {
+        "fr": "Simple et léger, pensé pour quitter Windows.",
+        "en": "Simple and light, made for leaving Windows."
+      },
+      "level": "beginner"
     },
     {
       "id": "peppermint",
@@ -1194,7 +1644,12 @@
       "logo_filename": "peppermint.png",
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/peppermint.png",
       "homepage": "https://peppermintos.com/trixie-base-downloads/",
-      "grub_class": "peppermint"
+      "grub_class": "peppermint",
+      "summary": {
+        "fr": "Léger et rapide, basé sur Debian.",
+        "en": "Light and fast, based on Debian."
+      },
+      "level": "beginner"
     },
     {
       "id": "lmde",
@@ -1210,7 +1665,12 @@
       "logo_filename": "linuxmint.png",
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/mint.png",
       "homepage": "https://www.linuxmint.com/download_lmde.php",
-      "grub_class": "linuxmint"
+      "grub_class": "linuxmint",
+      "summary": {
+        "fr": "Linux Mint basé sur Debian plutôt qu'Ubuntu.",
+        "en": "Linux Mint based on Debian instead of Ubuntu."
+      },
+      "level": "intermediate"
     },
     {
       "id": "solus_budgie",
@@ -1226,7 +1686,12 @@
       "logo_filename": "solus.png",
       "logo_url": "https://getsol.us/favicon.ico",
       "homepage": "https://getsol.us/download/",
-      "grub_class": "solus"
+      "grub_class": "solus",
+      "summary": {
+        "fr": "Système indépendant, pensé pour le bureau.",
+        "en": "An independent system, made for the desktop."
+      },
+      "level": "intermediate"
     },
     {
       "id": "solus_plasma",
@@ -1242,7 +1707,12 @@
       "logo_filename": "solus.png",
       "logo_url": "https://getsol.us/favicon.ico",
       "homepage": "https://getsol.us/download/",
-      "grub_class": "solus"
+      "grub_class": "solus",
+      "summary": {
+        "fr": "Solus avec le bureau Plasma.",
+        "en": "Solus with the Plasma desktop."
+      },
+      "level": "intermediate"
     },
     {
       "id": "antix",
@@ -1257,7 +1727,12 @@
       "logo_filename": "antix.png",
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/antix.png",
       "homepage": "https://antixlinux.com/download/",
-      "grub_class": "antix"
+      "grub_class": "antix",
+      "summary": {
+        "fr": "Ultra léger, fait revivre les très vieux PC.",
+        "en": "Ultra light, revives very old PCs."
+      },
+      "level": "intermediate"
     },
     {
       "id": "sparkylinux",
@@ -1272,7 +1747,12 @@
       "logo_filename": "sparkylinux.png",
       "logo_url": "https://sparkylinux.org/favicon.ico",
       "homepage": "https://sparkylinux.org/download/stable/",
-      "grub_class": "sparkylinux"
+      "grub_class": "sparkylinux",
+      "summary": {
+        "fr": "Basé sur Debian, léger et complet.",
+        "en": "Debian-based, light and complete."
+      },
+      "level": "intermediate"
     },
     {
       "id": "q4os",
@@ -1288,7 +1768,12 @@
       "logo_filename": "q4os.png",
       "logo_url": "https://q4os.org/img/Q4OS-icon.png",
       "homepage": "https://q4os.org/downloads1.html",
-      "grub_class": "q4os"
+      "grub_class": "q4os",
+      "summary": {
+        "fr": "Bureau façon Windows classique, très léger.",
+        "en": "A classic Windows-like desktop, very light."
+      },
+      "level": "beginner"
     },
     {
       "id": "mageia",
@@ -1304,7 +1789,12 @@
       "logo_filename": "mageia.png",
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/mageia.png",
       "homepage": "https://www.mageia.org/en/downloads/",
-      "grub_class": "mageia"
+      "grub_class": "mageia",
+      "summary": {
+        "fr": "Distribution communautaire d'origine française.",
+        "en": "A community distribution of French origin."
+      },
+      "level": "intermediate"
     },
     {
       "id": "pclinuxos",
@@ -1320,7 +1810,12 @@
       "logo_filename": "pclinuxos.png",
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/pclinuxos.png",
       "homepage": "https://www.pclinuxos.com/?page_id=10",
-      "grub_class": "pclinuxos"
+      "grub_class": "pclinuxos",
+      "summary": {
+        "fr": "Simple et complet, en mise à jour continue.",
+        "en": "Simple and complete, rolling release."
+      },
+      "level": "intermediate"
     },
     {
       "id": "void_glibc",
@@ -1335,7 +1830,12 @@
       "logo_filename": "void.png",
       "logo_url": "https://voidlinux.org/assets/img/void_linux_logo_only.png",
       "homepage": "https://voidlinux.org/download/",
-      "grub_class": "void"
+      "grub_class": "void",
+      "summary": {
+        "fr": "Indépendant et minimaliste, démarrage très rapide.",
+        "en": "Independent and minimal, very fast boot."
+      },
+      "level": "advanced"
     },
     {
       "id": "void_glibc_arm64",
@@ -1351,7 +1851,12 @@
       "logo_url": "https://voidlinux.org/assets/img/void_linux_logo_only.png",
       "homepage": "https://voidlinux.org/download/",
       "grub_class": "void",
-      "checker_arch": "arm64"
+      "checker_arch": "arm64",
+      "summary": {
+        "fr": "Indépendant et minimaliste, démarrage très rapide. Version pour processeurs ARM64.",
+        "en": "Independent and minimal, very fast boot. Build for ARM64 processors."
+      },
+      "level": "advanced"
     },
     {
       "id": "void_musl",
@@ -1367,7 +1872,12 @@
       "logo_filename": "void.png",
       "logo_url": "https://voidlinux.org/assets/img/void_linux_logo_only.png",
       "homepage": "https://voidlinux.org/download/",
-      "grub_class": "void"
+      "grub_class": "void",
+      "summary": {
+        "fr": "Void Linux avec la bibliothèque musl.",
+        "en": "Void Linux with the musl library."
+      },
+      "level": "advanced"
     },
     {
       "id": "void_musl_arm64",
@@ -1384,7 +1894,12 @@
       "logo_url": "https://voidlinux.org/assets/img/void_linux_logo_only.png",
       "homepage": "https://voidlinux.org/download/",
       "grub_class": "void",
-      "checker_arch": "arm64"
+      "checker_arch": "arm64",
+      "summary": {
+        "fr": "Void Linux avec la bibliothèque musl. Version pour processeurs ARM64.",
+        "en": "Void Linux with the musl library. Build for ARM64 processors."
+      },
+      "level": "advanced"
     },
     {
       "id": "slackware",
@@ -1399,7 +1914,12 @@
       "logo_filename": "slackware.png",
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/slackware.png",
       "homepage": "http://www.slackware.com/getslack/",
-      "grub_class": "slackware"
+      "grub_class": "slackware",
+      "summary": {
+        "fr": "La plus ancienne distribution encore active, très classique.",
+        "en": "The oldest distribution still active, very traditional."
+      },
+      "level": "advanced"
     },
     {
       "id": "gentoo",
@@ -1414,7 +1934,12 @@
       "logo_filename": "gentoo.png",
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/gentoo.png",
       "homepage": "https://www.gentoo.org/downloads/",
-      "grub_class": "gentoo"
+      "grub_class": "gentoo",
+      "summary": {
+        "fr": "Tout se compile pour sa machine : pour les passionnés.",
+        "en": "Everything compiled for your machine: for enthusiasts."
+      },
+      "level": "advanced"
     },
     {
       "id": "gentoo_arm64",
@@ -1430,7 +1955,12 @@
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/gentoo.png",
       "homepage": "https://www.gentoo.org/downloads/",
       "grub_class": "gentoo",
-      "checker_arch": "arm64"
+      "checker_arch": "arm64",
+      "summary": {
+        "fr": "Tout se compile pour sa machine : pour les passionnés. Version pour processeurs ARM64.",
+        "en": "Everything compiled for your machine: for enthusiasts. Build for ARM64 processors."
+      },
+      "level": "advanced"
     },
     {
       "id": "vanillaos",
@@ -1446,7 +1976,12 @@
       "logo_filename": "vanillaos.png",
       "logo_url": "https://vanillaos.org/favicon.ico",
       "homepage": "https://vanillaos.org/",
-      "grub_class": "vanillaos"
+      "grub_class": "vanillaos",
+      "summary": {
+        "fr": "Système immuable et simple, applications isolées.",
+        "en": "An immutable, simple system with isolated apps."
+      },
+      "level": "intermediate"
     },
     {
       "id": "parrot_home",
@@ -1461,7 +1996,12 @@
       "logo_filename": "parrot.png",
       "logo_url": "https://www.parrotsec.org/favicon.ico",
       "homepage": "https://www.parrotsec.org/download/",
-      "grub_class": "parrot"
+      "grub_class": "parrot",
+      "summary": {
+        "fr": "Parrot pour le quotidien, orienté vie privée.",
+        "en": "Parrot for everyday use, privacy-focused."
+      },
+      "level": "intermediate"
     },
     {
       "id": "parrot_security",
@@ -1476,7 +2016,16 @@
       "logo_filename": "parrot.png",
       "logo_url": "https://www.parrotsec.org/favicon.ico",
       "homepage": "https://www.parrotsec.org/download/",
-      "grub_class": "parrot"
+      "grub_class": "parrot",
+      "summary": {
+        "fr": "Alternative à Kali, plus légère.",
+        "en": "A lighter alternative to Kali."
+      },
+      "level": "advanced",
+      "needs": [
+        "security"
+      ],
+      "approx_size_mb": 5400
     },
     {
       "id": "blackarch",
@@ -1492,7 +2041,12 @@
       "logo_filename": "blackarch.png",
       "logo_url": "https://blackarch.org/favicon.ico",
       "homepage": "https://blackarch.org/downloads.html",
-      "grub_class": "blackarch"
+      "grub_class": "blackarch",
+      "summary": {
+        "fr": "Arch avec plus de 2 800 outils de sécurité.",
+        "en": "Arch with over 2,800 security tools."
+      },
+      "level": "advanced"
     },
     {
       "id": "qubes",
@@ -1507,7 +2061,12 @@
       "logo_filename": "qubes.png",
       "logo_url": "https://www.qubes-os.org/attachment/icons/favicon.ico",
       "homepage": "https://www.qubes-os.org/downloads/",
-      "grub_class": "qubes"
+      "grub_class": "qubes",
+      "summary": {
+        "fr": "Sécurité par isolement : chaque usage dans sa machine virtuelle.",
+        "en": "Security by isolation: each task in its own virtual machine."
+      },
+      "level": "advanced"
     },
     {
       "id": "whonix",
@@ -1523,7 +2082,12 @@
       "logo_filename": "whonix.png",
       "logo_url": "https://www.whonix.org/favicon.ico",
       "homepage": "https://www.whonix.org/wiki/Download",
-      "grub_class": "whonix"
+      "grub_class": "whonix",
+      "summary": {
+        "fr": "Tout passe par Tor, pour l'anonymat.",
+        "en": "Everything goes through Tor, for anonymity."
+      },
+      "level": "advanced"
     },
     {
       "id": "alpine_standard",
@@ -1538,7 +2102,12 @@
       "logo_filename": "alpine.png",
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/alpine.png",
       "homepage": "https://alpinelinux.org/downloads/",
-      "grub_class": "alpine"
+      "grub_class": "alpine",
+      "summary": {
+        "fr": "Minuscule et sûr, très utilisé dans les conteneurs.",
+        "en": "Tiny and secure, widely used in containers."
+      },
+      "level": "advanced"
     },
     {
       "id": "alpine_standard_arm64",
@@ -1554,7 +2123,12 @@
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/alpine.png",
       "homepage": "https://alpinelinux.org/downloads/",
       "grub_class": "alpine",
-      "checker_arch": "arm64"
+      "checker_arch": "arm64",
+      "summary": {
+        "fr": "Minuscule et sûr, très utilisé dans les conteneurs. Version pour processeurs ARM64.",
+        "en": "Tiny and secure, widely used in containers. Build for ARM64 processors."
+      },
+      "level": "advanced"
     },
     {
       "id": "alpine_extended",
@@ -1569,7 +2143,12 @@
       "logo_filename": "alpine.png",
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/alpine.png",
       "homepage": "https://alpinelinux.org/downloads/",
-      "grub_class": "alpine"
+      "grub_class": "alpine",
+      "summary": {
+        "fr": "Alpine avec des paquets en plus pour démarrer hors ligne.",
+        "en": "Alpine with extra packages to boot offline."
+      },
+      "level": "advanced"
     },
     {
       "id": "lakka",
@@ -1584,7 +2163,12 @@
       "logo_filename": "lakka.png",
       "logo_url": "https://www.lakka.tv/img/lakka-logo.png",
       "homepage": "https://www.lakka.tv/get/",
-      "grub_class": "lakka"
+      "grub_class": "lakka",
+      "summary": {
+        "fr": "Console de rétrogaming légère basée sur RetroArch.",
+        "en": "A light retro-gaming console based on RetroArch."
+      },
+      "level": "beginner"
     },
     {
       "id": "openbsd",
@@ -1599,7 +2183,12 @@
       "logo_filename": "openbsd.png",
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/openbsd.png",
       "homepage": "https://www.openbsd.org/faq/faq4.html",
-      "grub_class": "openbsd"
+      "grub_class": "openbsd",
+      "summary": {
+        "fr": "Unix centré sur la sécurité et la qualité du code.",
+        "en": "A Unix focused on security and code quality."
+      },
+      "level": "advanced"
     },
     {
       "id": "netbsd",
@@ -1615,7 +2204,12 @@
       "logo_filename": "netbsd.png",
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/netbsd.png",
       "homepage": "https://www.netbsd.org/releases/",
-      "grub_class": "netbsd"
+      "grub_class": "netbsd",
+      "summary": {
+        "fr": "Unix portable qui tourne sur presque tout.",
+        "en": "A portable Unix that runs on almost anything."
+      },
+      "level": "advanced"
     },
     {
       "id": "ghostbsd",
@@ -1631,7 +2225,12 @@
       "logo_filename": "ghostbsd.png",
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/ghostbsd.png",
       "homepage": "https://ghostbsd.org/download",
-      "grub_class": "ghostbsd"
+      "grub_class": "ghostbsd",
+      "summary": {
+        "fr": "FreeBSD avec un bureau prêt à l'emploi.",
+        "en": "FreeBSD with a ready-to-use desktop."
+      },
+      "level": "intermediate"
     },
     {
       "id": "ghostbsd_xfce",
@@ -1646,7 +2245,12 @@
       "logo_filename": "ghostbsd.png",
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/ghostbsd.png",
       "homepage": "https://ghostbsd.org/download",
-      "grub_class": "ghostbsd"
+      "grub_class": "ghostbsd",
+      "summary": {
+        "fr": "GhostBSD avec le bureau Xfce.",
+        "en": "GhostBSD with the Xfce desktop."
+      },
+      "level": "intermediate"
     },
     {
       "id": "ghostbsd_gershwin",
@@ -1661,7 +2265,12 @@
       "logo_filename": "ghostbsd.png",
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/ghostbsd.png",
       "homepage": "https://ghostbsd.org/download",
-      "grub_class": "ghostbsd"
+      "grub_class": "ghostbsd",
+      "summary": {
+        "fr": "GhostBSD avec le bureau Gershwin.",
+        "en": "GhostBSD with the Gershwin desktop."
+      },
+      "level": "intermediate"
     },
     {
       "id": "dragonflybsd",
@@ -1676,7 +2285,12 @@
       "logo_filename": "dragonflybsd.png",
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/dragonflybsd.png",
       "homepage": "https://www.dragonflybsd.org/download/",
-      "grub_class": "dragonflybsd"
+      "grub_class": "dragonflybsd",
+      "summary": {
+        "fr": "BSD original, avec son propre système de fichiers HAMMER.",
+        "en": "An original BSD, with its own HAMMER file system."
+      },
+      "level": "advanced"
     },
     {
       "id": "centos_stream_9",
@@ -1691,7 +2305,12 @@
       "logo_filename": "centos.png",
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/centos.png",
       "homepage": "https://www.centos.org/centos-stream/",
-      "grub_class": "centos"
+      "grub_class": "centos",
+      "summary": {
+        "fr": "Aperçu continu de la prochaine Red Hat 9.",
+        "en": "A rolling preview of the next Red Hat 9."
+      },
+      "level": "advanced"
     },
     {
       "id": "centos_stream_9_arm64",
@@ -1707,7 +2326,12 @@
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/centos.png",
       "homepage": "https://www.centos.org/centos-stream/",
       "grub_class": "centos",
-      "checker_arch": "arm64"
+      "checker_arch": "arm64",
+      "summary": {
+        "fr": "Aperçu continu de la prochaine Red Hat 9. Version pour processeurs ARM64.",
+        "en": "A rolling preview of the next Red Hat 9. Build for ARM64 processors."
+      },
+      "level": "advanced"
     },
     {
       "id": "centos_stream_10",
@@ -1722,7 +2346,12 @@
       "logo_filename": "centos.png",
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/centos.png",
       "homepage": "https://www.centos.org/centos-stream/",
-      "grub_class": "centos"
+      "grub_class": "centos",
+      "summary": {
+        "fr": "Aperçu continu de la prochaine Red Hat 10.",
+        "en": "A rolling preview of the next Red Hat 10."
+      },
+      "level": "advanced"
     },
     {
       "id": "centos_stream_10_arm64",
@@ -1738,7 +2367,12 @@
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/centos.png",
       "homepage": "https://www.centos.org/centos-stream/",
       "grub_class": "centos",
-      "checker_arch": "arm64"
+      "checker_arch": "arm64",
+      "summary": {
+        "fr": "Aperçu continu de la prochaine Red Hat 10. Version pour processeurs ARM64.",
+        "en": "A rolling preview of the next Red Hat 10. Build for ARM64 processors."
+      },
+      "level": "advanced"
     },
     {
       "id": "oracle_linux",
@@ -1753,7 +2387,12 @@
       "logo_filename": "oracle.png",
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/oracle.png",
       "homepage": "https://yum.oracle.com/oracle-linux-isos.html",
-      "grub_class": "oracle"
+      "grub_class": "oracle",
+      "summary": {
+        "fr": "Serveur d'entreprise compatible Red Hat, par Oracle.",
+        "en": "Enterprise server compatible with Red Hat, by Oracle."
+      },
+      "level": "advanced"
     },
     {
       "id": "oracle_linux_arm64",
@@ -1769,7 +2408,12 @@
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/oracle.png",
       "homepage": "https://yum.oracle.com/oracle-linux-isos.html",
       "grub_class": "oracle",
-      "checker_arch": "arm64"
+      "checker_arch": "arm64",
+      "summary": {
+        "fr": "Serveur d'entreprise compatible Red Hat, par Oracle. Version pour processeurs ARM64.",
+        "en": "Enterprise server compatible with Red Hat, by Oracle. Build for ARM64 processors."
+      },
+      "level": "advanced"
     },
     {
       "id": "pfsense",
@@ -1784,7 +2428,12 @@
       "logo_filename": "pfsense.png",
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/pfsense.png",
       "homepage": "https://www.pfsense.org/download/",
-      "grub_class": "pfsense"
+      "grub_class": "pfsense",
+      "summary": {
+        "fr": "Pare-feu et routeur très répandu.",
+        "en": "A very widespread firewall and router."
+      },
+      "level": "advanced"
     },
     {
       "id": "zentyal",
@@ -1799,7 +2448,12 @@
       "logo_filename": "zentyal.png",
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/zentyal.png",
       "homepage": "https://zentyal.com/community/",
-      "grub_class": "zentyal"
+      "grub_class": "zentyal",
+      "summary": {
+        "fr": "Serveur de domaine pour remplacer Windows Server.",
+        "en": "A domain server to replace Windows Server."
+      },
+      "level": "intermediate"
     },
     {
       "id": "univention",
@@ -1814,7 +2468,12 @@
       "logo_filename": "univention.png",
       "logo_url": "https://www.univention.com/favicon.ico",
       "homepage": "https://www.univention.com/downloads/ucs-download/iso-installation-image/",
-      "grub_class": "univention"
+      "grub_class": "univention",
+      "summary": {
+        "fr": "Gestion des comptes et services pour une petite structure.",
+        "en": "Accounts and services management for a small organisation."
+      },
+      "level": "intermediate"
     },
     {
       "id": "systemrescue",
@@ -1829,7 +2488,16 @@
       "logo_filename": "systemrescue.png",
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/systemrescue.png",
       "homepage": "https://www.system-rescue.org/Download/",
-      "grub_class": "systemrescue"
+      "grub_class": "systemrescue",
+      "summary": {
+        "fr": "Boîte à outils Linux pour réparer disques et partitions.",
+        "en": "A Linux toolbox to repair disks and partitions."
+      },
+      "level": "advanced",
+      "needs": [
+        "repair"
+      ],
+      "approx_size_mb": 1100
     },
     {
       "id": "clonezilla",
@@ -1844,7 +2512,16 @@
       "logo_filename": "clonezilla.png",
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/clonezilla.png",
       "homepage": "https://clonezilla.org/downloads.php",
-      "grub_class": "clonezilla"
+      "grub_class": "clonezilla",
+      "summary": {
+        "fr": "Copier ou sauvegarder un disque entier avant une intervention.",
+        "en": "Copy or back up a whole disk before working on it."
+      },
+      "level": "intermediate",
+      "needs": [
+        "repair"
+      ],
+      "approx_size_mb": 480
     },
     {
       "id": "gparted",
@@ -1859,7 +2536,16 @@
       "logo_filename": "gparted.png",
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/gparted.png",
       "homepage": "https://gparted.org/livecd.php",
-      "grub_class": "gparted"
+      "grub_class": "gparted",
+      "summary": {
+        "fr": "Redimensionner, créer ou réparer des partitions.",
+        "en": "Resize, create or repair partitions."
+      },
+      "level": "intermediate",
+      "needs": [
+        "repair"
+      ],
+      "approx_size_mb": 560
     },
     {
       "id": "memtest86plus",
@@ -1878,7 +2564,16 @@
       "logo_filename": "memtest86plus.png",
       "logo_url": "https://www.memtest.org/favicon.ico",
       "homepage": "https://www.memtest.org/",
-      "grub_class": "memtest86plus"
+      "grub_class": "memtest86plus",
+      "summary": {
+        "fr": "Tester la mémoire vive quand un PC plante au hasard.",
+        "en": "Test the memory when a PC crashes randomly."
+      },
+      "level": "beginner",
+      "needs": [
+        "repair"
+      ],
+      "approx_size_mb": 25
     },
     {
       "id": "hirens",
@@ -1894,7 +2589,17 @@
       "logo_filename": "hirens.png",
       "logo_url": "local:hirens.png",
       "homepage": "https://www.hirensbootcd.org/download/",
-      "grub_class": "hirens"
+      "grub_class": "hirens",
+      "summary": {
+        "fr": "Récupérer des fichiers, réinitialiser un mot de passe Windows, diagnostiquer.",
+        "en": "Recover files, reset a Windows password, diagnose."
+      },
+      "level": "beginner",
+      "needs": [
+        "repair",
+        "windows"
+      ],
+      "approx_size_mb": 3100
     },
     {
       "id": "omarchy",
@@ -1909,7 +2614,166 @@
       "logo_filename": "omarchy.png",
       "logo_url": "https://omarchy.org/brand/omarchy-logo.png",
       "homepage": "https://omarchy.org",
-      "grub_class": "omarchy"
+      "grub_class": "omarchy",
+      "summary": {
+        "fr": "Arch prêt à l'emploi avec Hyprland, pour développeurs.",
+        "en": "Ready-to-use Arch with Hyprland, for developers."
+      },
+      "level": "advanced"
+    }
+  ],
+  "needs": [
+    {
+      "id": "repair",
+      "icon": "wrench",
+      "label": {
+        "fr": "Réparer un PC",
+        "en": "Repair a PC"
+      },
+      "sub": {
+        "fr": "Récupérer des fichiers, réparer le démarrage",
+        "en": "Recover files, fix booting"
+      },
+      "items": [
+        "hirens",
+        "systemrescue",
+        "clonezilla",
+        "gparted",
+        "memtest86plus"
+      ]
+    },
+    {
+      "id": "linux",
+      "icon": "linux",
+      "label": {
+        "fr": "Essayer Linux",
+        "en": "Try Linux"
+      },
+      "sub": {
+        "fr": "Tester sans rien installer, ou remplacer Windows",
+        "en": "Test without installing, or replace Windows"
+      },
+      "items": [
+        "linuxmint_cinnamon",
+        "ubuntu_desktop",
+        "zorin_core",
+        "popos_intel",
+        "fedora_workstation"
+      ]
+    },
+    {
+      "id": "windows",
+      "icon": "window",
+      "label": {
+        "fr": "Installer Windows",
+        "en": "Install Windows"
+      },
+      "sub": {
+        "fr": "Installer ou réinstaller Windows 11",
+        "en": "Install or reinstall Windows 11"
+      },
+      "items": [
+        "windows11",
+        "hirens"
+      ]
+    },
+    {
+      "id": "server",
+      "icon": "server",
+      "label": {
+        "fr": "Monter un serveur",
+        "en": "Set up a server"
+      },
+      "sub": {
+        "fr": "Virtualisation, stockage, réseau",
+        "en": "Virtualisation, storage, networking"
+      },
+      "items": [
+        "proxmox",
+        "debian",
+        "almalinux",
+        "truenas_scale"
+      ]
+    },
+    {
+      "id": "security",
+      "icon": "shield",
+      "label": {
+        "fr": "Sécurité",
+        "en": "Security"
+      },
+      "sub": {
+        "fr": "Vie privée et tests de sécurité",
+        "en": "Privacy and security testing"
+      },
+      "items": [
+        "tails",
+        "kali",
+        "parrot_security"
+      ]
+    },
+    {
+      "id": "gaming",
+      "icon": "gamepad",
+      "label": {
+        "fr": "Jouer",
+        "en": "Gaming"
+      },
+      "sub": {
+        "fr": "Systèmes pensés pour le jeu",
+        "en": "Systems made for gaming"
+      },
+      "items": [
+        "bazzite",
+        "nobara",
+        "cachyos",
+        "batocera"
+      ]
+    }
+  ],
+  "selections": [
+    {
+      "id": "repair_kit",
+      "icon": "wrench",
+      "label": {
+        "fr": "Clé de dépanneur",
+        "en": "Repair kit"
+      },
+      "items": [
+        "hirens",
+        "systemrescue",
+        "clonezilla",
+        "gparted",
+        "memtest86plus"
+      ]
+    },
+    {
+      "id": "discover_linux",
+      "icon": "linux",
+      "label": {
+        "fr": "Découverte Linux",
+        "en": "Discover Linux"
+      },
+      "items": [
+        "linuxmint_cinnamon",
+        "ubuntu_desktop",
+        "zorin_core",
+        "fedora_workstation"
+      ]
+    },
+    {
+      "id": "installer",
+      "icon": "window",
+      "label": {
+        "fr": "Installateur",
+        "en": "Installer"
+      },
+      "items": [
+        "windows11",
+        "ubuntu_desktop",
+        "linuxmint_cinnamon",
+        "hirens"
+      ]
     }
   ]
 }
