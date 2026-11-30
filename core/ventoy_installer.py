@@ -20,7 +20,7 @@ from typing import Optional, Callable
 from core.logger import logger
 # Pure lookup module with no Tk dependency: lets the messages returned to
 # the setup wizard follow the UI language like the rest of the app
-from gui.i18n import t
+from core.i18n import t
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -29,12 +29,13 @@ from gui.i18n import t
 
 class UsbDrive:
     def __init__(self, device: str, name: str, size_bytes: int,
-                 label: str = "", mountpoints: list = None):
+                 label: str = "", mountpoints: list = None, model: str = ""):
         self.device = device          # e.g.: /dev/sdb  or  E:\
         self.name = name              # short name    e.g.: sdb
         self.size_bytes = size_bytes
         self.label = label
         self.mountpoints = mountpoints or []
+        self.model = model            # e.g.: "SanDisk Ultra" ("" if unknown)
 
     @property
     def display(self) -> str:
@@ -66,7 +67,7 @@ def _find_usb_linux(exclude_ventoy: bool) -> list[UsbDrive]:
     drives = []
     try:
         result = subprocess.run(
-            ["lsblk", "-J", "-b", "-o", "NAME,SIZE,TYPE,HOTPLUG,LABEL,MOUNTPOINTS"],
+            ["lsblk", "-J", "-b", "-o", "NAME,SIZE,TYPE,HOTPLUG,LABEL,MOUNTPOINTS,VENDOR,MODEL"],
             capture_output=True, text=True, timeout=5
         )
         if result.returncode != 0:
@@ -80,8 +81,10 @@ def _find_usb_linux(exclude_ventoy: bool) -> list[UsbDrive]:
             device = f"/dev/{dev['name']}"
             size = int(dev.get("size") or 0)
             label = dev.get("label") or ""
+            model = " ".join(p.strip() for p in (dev.get("vendor"), dev.get("model")) if p and p.strip())
             # Collects all mount points of the partitions
-            mountpoints = []
+            # a "superfloppy" stick (no partition table) is mounted itself
+            mountpoints = [mp for mp in (dev.get("mountpoints") or []) if mp]
             for child in dev.get("children", []):
                 for mp in (child.get("mountpoints") or []):
                     if mp:
@@ -96,6 +99,7 @@ def _find_usb_linux(exclude_ventoy: bool) -> list[UsbDrive]:
                 size_bytes=size,
                 label=label,
                 mountpoints=mountpoints,
+                model=model,
             ))
     except Exception:
         pass
@@ -471,6 +475,74 @@ def download_ventoy(
 #  Installing Ventoy
 # ──────────────────────────────────────────────────────────────────────────────
 
+class InstallOptions:
+    """Choices of the "Créer une clé" wizard (Ventoy2Disk options -L, -g,
+    -s/-S, -r). The defaults are Ventoy's own."""
+
+    def __init__(self, label: str = "Ventoy", gpt: bool = False,
+                 secure_boot: bool = True, reserve_mb: int = 0):
+        self.label = clean_label(label)
+        self.gpt = bool(gpt)
+        self.secure_boot = bool(secure_boot)
+        self.reserve_mb = max(0, int(reserve_mb or 0))
+
+
+_LABEL_MAX = 15   # exFAT volume label limit
+
+
+def clean_label(text: str) -> str:
+    """Drive name usable as an exFAT label: no control characters nor
+    \" * / : < > ? \\ |, at most 15 characters, "Ventoy" when empty."""
+    out = "".join(c for c in (text or "") if c.isprintable() and c not in '"*/:<>?\\|')
+    return out.strip()[:_LABEL_MAX].strip() or "Ventoy"
+
+
+def install_option_args(options: Optional[InstallOptions], system: Optional[str] = None,
+                        update: bool = False) -> list[str]:
+    """Command-line options for Ventoy2Disk.sh (Linux) or Ventoy2Disk.exe
+    VTOYCLI (Windows). An update keeps the drive's layout and name: only
+    Secure Boot applies then."""
+    if options is None:
+        return []
+    system = system or platform.system()
+    args: list[str] = []
+    if system == "Windows":
+        if not update:
+            if options.gpt:
+                args.append("/GPT")
+            if options.reserve_mb:
+                args.append(f"/R:{options.reserve_mb}")
+        if not options.secure_boot:
+            args.append("/NOSB")
+        return args
+    if not update:
+        if options.gpt:
+            args.append("-g")
+        if options.reserve_mb:
+            args += ["-r", str(options.reserve_mb)]
+    args.append("-s" if options.secure_boot else "-S")
+    if not update:
+        args += ["-L", options.label]
+    return args
+
+
+INSTALL_PHASES = ("unmount", "partition", "write", "verify", "done")
+
+
+def install_phase(line: str) -> Optional[str]:
+    """Which wizard step a line of Ventoy2Disk.sh output starts, if any."""
+    low = line.lower()
+    if "successfully finished" in low:
+        return "done"
+    if "create partitions" in low or "format partition" in low:
+        return "partition"
+    if "writing data to disk" in low:
+        return "write"
+    if "sync data" in low or "esp partition processing" in low:
+        return "verify"
+    return None
+
+
 def _mounted_partitions_linux(device: str) -> list[str]:
     """Lists every currently mounted block device belonging to `device`
     (its partitions, or the whole disk itself for a "superfloppy"-style USB
@@ -546,6 +618,8 @@ def install_ventoy(
     overwrite: bool = False,
     force: bool = False,
     on_output: Optional[Callable[[str], None]] = None,
+    options: Optional[InstallOptions] = None,
+    on_line: Optional[Callable[[str], None]] = None,
 ) -> tuple[bool, str]:
     """
     Installs Ventoy onto the device.
@@ -557,10 +631,15 @@ def install_ventoy(
     Ventoy ...") the moment the disk isn't blank, and there's otherwise no
     way to redo an install from this app.
 
+    `options` adds the wizard's choices (name, GPT, Secure Boot, reserved
+    space). `on_line` receives the script's output line by line while it
+    runs (Linux), instead of all at once at the end.
+
     Returns (success: bool, message: str).
     """
     system = platform.system()
     flag = "-I" if force else ("-u" if overwrite else "-i")
+    extra = install_option_args(options, system, update=(flag == "-u"))
 
     if system == "Linux":
         # Makes the script executable
@@ -584,10 +663,12 @@ def install_ventoy(
             )
 
         # Picks the elevation tool
+        if on_line:
+            on_line("umount %s … ok" % device)
         if shutil.which("pkexec"):
-            cmd = ["pkexec", ventoy_script, flag, device]
+            cmd = ["pkexec", ventoy_script, flag, *extra, device]
         elif shutil.which("sudo"):
-            cmd = ["sudo", ventoy_script, flag, device]
+            cmd = ["sudo", ventoy_script, flag, *extra, device]
         else:
             return False, t(
                 "Impossible d'obtenir les droits root.\n"
@@ -606,6 +687,8 @@ def install_ventoy(
             # then wrongly report as a successful install that touched
             # nothing on disk. The confirmation is already shown to the user
             # beforehand in _confirm_install(), so answering "y" here is safe.
+            if on_line:
+                return _run_streaming(cmd, on_line, on_output)
             result = subprocess.run(
                 cmd, input="y\ny\n", capture_output=True, text=True, timeout=180
             )
@@ -643,7 +726,8 @@ def install_ventoy(
         cmd_flag = "/U" if overwrite and not force else "/I"
         script = (
             f"$p = Start-Process -FilePath {ps_quote(ventoy_script)} "
-            f"-ArgumentList 'VTOYCLI','{cmd_flag}','/PhyDrive:{m.group(1)}' "
+            f"-ArgumentList 'VTOYCLI','{cmd_flag}','/PhyDrive:{m.group(1)}'"
+            + "".join(f",'{a}'" for a in extra) + " "
             f"-WorkingDirectory {ps_quote(exe_dir)} -Verb RunAs -Wait -PassThru; "
             f"exit $p.ExitCode"
         )
@@ -685,3 +769,66 @@ def install_ventoy(
         return success, output
 
     return False, t("Système non supporté.")
+
+
+def _run_streaming(cmd: list, on_line: Callable[[str], None],
+                   on_output: Optional[Callable[[str], None]] = None,
+                   timeout: float = 600) -> tuple[bool, str]:
+    """Runs Ventoy2Disk.sh answering its two "Continue? (y/n)" questions
+    (the wizard asked the user already), passing each output line to
+    `on_line` as it comes."""
+    deadline = time.monotonic() + timeout
+    lines: list[str] = []
+    try:
+        proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT, text=True, bufsize=1)
+    except Exception as e:
+        return False, str(e)
+    try:
+        proc.stdin.write("y\ny\n")
+        proc.stdin.close()
+    except OSError:
+        pass
+    for raw in proc.stdout:
+        line = _strip_ansi(raw.rstrip("\n"))
+        lines.append(line)
+        on_line(line)
+        if time.monotonic() > deadline:
+            proc.kill()
+            break
+    try:
+        code = proc.wait(timeout=max(1.0, deadline - time.monotonic()))
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        return False, t("Délai d'attente dépassé.")
+    output = "\n".join(lines)
+    if on_output:
+        on_output(output)
+    return code == 0, output
+
+
+def mount_first_partition_linux(device: str) -> Optional[str]:
+    """After an install the new Ventoy partition is not always mounted by
+    the desktop: mounts the first partition of `device` through udisks (no
+    root needed). Returns its mount point, or None."""
+    if platform.system() != "Linux" or not shutil.which("udisksctl"):
+        return None
+    try:
+        out = subprocess.run(["lsblk", "-J", "-o", "NAME,TYPE,MOUNTPOINT", device],
+                             capture_output=True, text=True, timeout=5)
+        parts = [c for d in json.loads(out.stdout).get("blockdevices", [])
+                 for c in (d.get("children") or []) if c.get("type") == "part"]
+    except Exception:
+        return None
+    if not parts:
+        return None
+    first = parts[0]
+    if first.get("mountpoint"):
+        return first["mountpoint"]
+    try:
+        res = subprocess.run(["udisksctl", "mount", "-b", "/dev/" + first["name"]],
+                             capture_output=True, text=True, timeout=20)
+    except Exception:
+        return None
+    m = re.search(r" at (.+?)\.?\s*$", res.stdout.strip())
+    return m.group(1) if res.returncode == 0 and m else None

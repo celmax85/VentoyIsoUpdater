@@ -17,6 +17,19 @@ _DEFAULTS: dict = {
     "last_drive": "",               # last selected mount point
     "window_geometry": "",          # main window geometry
     "language": "fr",               # UI language: "fr" or "en"
+    # --- Qt interface (gui_qt/) ---------------------------------------------
+    "appearance": "system",         # "system", "light" or "dark"
+    "text_scale": "normal",         # "normal", "large" or "xlarge"
+    "animations": True,             # False = no transitions (also off if the OS asks)
+    "sidebar_collapsed": False,     # sidebar reduced to icons
+    "drive_names": {},              # volume id -> name chosen by the user
+    "last_drive_id": "",            # volume id of the last selected drive
+    "download_rate_limit": 0,       # bytes per second, 0 = unlimited
+    "notifications": True,          # system notifications (downloads)
+    "tray_icon": True,              # tray icon while downloads run
+    "auto_resume": True,            # retry downloads cut by the network
+    "sound_done": True,             # short sound when a download is ready
+    "sound_error": True,            # discreet sound on errors
 }
 
 

@@ -3,10 +3,12 @@ Operations on ISO files: download, deletion.
 ISOs are never automatically replaced — several versions can coexist.
 """
 
+import hashlib
 import os
 import re
 import shutil
-from typing import Optional
+from typing import Callable, Optional
+from dataclasses import dataclass
 
 
 def get_download_path(dest_folder: str, filename: str) -> str:
@@ -134,3 +136,106 @@ def list_isos_in_folder(folder: str) -> list[str]:
         ]
     except OSError:
         return []
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+#  Integrity (added for the Qt interface)
+# ──────────────────────────────────────────────────────────────────────────────
+
+SUPPORTED_CHECKSUMS = ("sha256", "sha512", "sha1", "md5")
+
+
+def compute_checksum(
+    path: str,
+    algo: str = "sha256",
+    progress: Optional[Callable[[int, int], None]] = None,
+    cancelled: Optional[Callable[[], bool]] = None,
+    chunk_size: int = 4 * 1024 * 1024,
+) -> Optional[str]:
+    """Hex digest of the file at `path`.
+
+    progress(done_bytes, total_bytes) is called after each chunk;
+    cancelled() is polled between chunks and makes the function return
+    None. Raises ValueError for an unsupported algorithm, OSError if the
+    file can't be read.
+    """
+    algo = (algo or "").lower().replace("-", "")
+    if algo not in SUPPORTED_CHECKSUMS:
+        raise ValueError(f"Unsupported checksum: {algo!r}")
+    h = hashlib.new(algo)
+    total = os.path.getsize(path)
+    done = 0
+    with open(path, "rb") as f:
+        while True:
+            if cancelled and cancelled():
+                return None
+            block = f.read(chunk_size)
+            if not block:
+                break
+            h.update(block)
+            done += len(block)
+            if progress:
+                progress(done, total)
+    return h.hexdigest()
+
+
+def checksum_matches(computed: Optional[str], published: Optional[str]) -> bool:
+    """Case-insensitive comparison; a published value may carry a
+    "sha256:" style prefix or surrounding spaces."""
+    if not computed or not published:
+        return False
+    published = published.strip().lower()
+    if ":" in published:
+        published = published.split(":", 1)[1]
+    return computed.lower() == published
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+#  "Drive too full": what could be removed (Qt interface). Nothing is ever
+#  deleted here: the user picks from the suggestions.
+# ──────────────────────────────────────────────────────────────────────────────
+
+@dataclass
+class SpaceCandidate:
+    path: str
+    size_bytes: int
+    reason: str          # "outdated" | "largest" | "oldest"
+
+
+@dataclass
+class IsoUsage:
+    path: str
+    size_bytes: int
+    outdated: bool = False
+    added_at: float = 0.0     # mtime, seconds
+
+
+def suggest_space_to_free(isos: list, needed: int, exclude=(), limit: int = 3) -> list:
+    """Suggests ISOs to remove to free `needed` bytes: outdated versions
+    first, then the largest, then the oldest on the drive. `exclude`: paths
+    that must not be proposed (e.g. the file being replaced). Returns at
+    most `limit` candidates, each file once, enough to cover `needed` when
+    possible."""
+    pool = [i for i in isos if i.path not in set(exclude) and i.size_bytes > 0]
+    picked: list = []
+    seen: set = set()
+
+    def take(item, reason):
+        if item.path not in seen and len(picked) < limit:
+            seen.add(item.path)
+            picked.append(SpaceCandidate(item.path, item.size_bytes, reason))
+
+    for item in sorted((i for i in pool if i.outdated), key=lambda i: -i.size_bytes):
+        take(item, "outdated")
+    rest = [i for i in pool if i.path not in seen]
+    if rest:
+        take(max(rest, key=lambda i: i.size_bytes), "largest")
+    rest = [i for i in pool if i.path not in seen]
+    if rest:
+        take(min(rest, key=lambda i: i.added_at or float("inf")), "oldest")
+    # still not enough: fill with the next largest
+    for item in sorted(pool, key=lambda i: -i.size_bytes):
+        if sum(c.size_bytes for c in picked) >= needed or len(picked) >= limit:
+            break
+        take(item, "largest")
+    return picked

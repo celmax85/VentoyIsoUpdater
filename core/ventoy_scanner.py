@@ -578,3 +578,145 @@ def load_distros_db(json_path: Optional[str] = None) -> dict:
         raise FileNotFoundError(f"Impossible d'ouvrir {json_path} : {e}") from e
     except json.JSONDecodeError as e:
         raise ValueError(f"distros.json corrompu : {e}") from e
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+#  Hardware identity of a drive (added for the Qt interface)
+# ──────────────────────────────────────────────────────────────────────────────
+
+@dataclass
+class DriveHardware:
+    """What the OS knows about the physical drive behind a mount point.
+
+    volume_id identifies the Ventoy data partition across plug/unplug and
+    mount point changes (filesystem UUID on Linux, volume UniqueId on
+    Windows); it falls back to the mount point when the OS won't say.
+    """
+    volume_id: str
+    vendor: str = ""
+    model: str = ""
+    disk_size: int = 0          # whole disk, in bytes (0 = unknown)
+    removable: Optional[bool] = None
+
+
+# Sizes printed on USB drive packaging, in decimal GB
+_NOMINAL_SIZES_GB = (1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1000, 2000, 4000, 8000)
+
+
+def nominal_size_gb(size_bytes: int) -> int:
+    """Size as written on the packaging (64 for a "64 GB" stick that really
+    holds ~61.5e9 bytes). 0 when unknown."""
+    if size_bytes <= 0:
+        return 0
+    gb = size_bytes / 1e9
+    for nominal in _NOMINAL_SIZES_GB:
+        if gb <= nominal * 1.02:
+            return nominal
+    return round(gb)
+
+
+_GENERIC_VENDORS = {"", "ata", "usb", "generic", "vendorco", "mass", "mass storage"}
+
+
+def drive_brand(hw: DriveHardware, label: str) -> str:
+    """Brand to show for a drive ("SanDisk"); generic vendor strings are
+    skipped, then the model's first word, then the volume label."""
+    vendor = hw.vendor.strip()
+    model = hw.model.strip()
+    brand = vendor if vendor.lower() not in _GENERIC_VENDORS else ""
+    if not brand and model and model.lower() not in ("productcode", "usb disk", "flash disk"):
+        brand = model.split()[0]
+    return brand or label or ""
+
+
+def drive_display_name(hw: DriveHardware, label: str) -> str:
+    """Human name of a drive, e.g. "SanDisk 64 GB" (without the "Clé"
+    prefix the UI adds)."""
+    brand = drive_brand(hw, label)
+    size = nominal_size_gb(hw.disk_size)
+    size_txt = (f"{size // 1000} TB" if size >= 1000 else f"{size} GB") if size else ""
+    return " ".join(p for p in (brand, size_txt) if p).strip()
+
+
+def get_drive_hardware(mount_point: str) -> DriveHardware:
+    """Best-effort hardware identity of the drive mounted at mount_point.
+    Never raises: missing tools or permissions give a partial result."""
+    system = platform.system()
+    try:
+        if system == "Linux":
+            hw = _drive_hardware_linux(mount_point)
+            if hw:
+                return hw
+        elif system == "Windows":
+            hw = _drive_hardware_windows(mount_point)
+            if hw:
+                return hw
+    except Exception as exc:  # pragma: no cover - defensive
+        logger.debug("Drive hardware lookup failed for %s: %s", mount_point, exc)
+    return DriveHardware(volume_id=os.path.normpath(mount_point))
+
+
+def _lsblk_json(args: list[str]) -> Optional[dict]:
+    try:
+        result = subprocess.run(["lsblk", "-J", "-b", *args],
+                                capture_output=True, text=True, timeout=5)
+        if result.returncode != 0:
+            return None
+        return json.loads(result.stdout)
+    except Exception:
+        return None
+
+
+def _drive_hardware_linux(mount_point: str) -> Optional[DriveHardware]:
+    try:
+        result = subprocess.run(["findmnt", "-n", "-o", "SOURCE", mount_point],
+                                capture_output=True, text=True, timeout=3)
+    except Exception:
+        return None
+    source = result.stdout.strip() if result.returncode == 0 else ""
+    if not source.startswith("/dev/"):
+        return None
+    part = _lsblk_json(["-o", "NAME,UUID,PKNAME", source])
+    devs = (part or {}).get("blockdevices") or []
+    if not devs:
+        return None
+    uuid = devs[0].get("uuid") or ""
+    parent = devs[0].get("pkname") or ""
+    hw = DriveHardware(volume_id=uuid or os.path.normpath(mount_point))
+    if parent:
+        disk = _lsblk_json(["-d", "-o", "VENDOR,MODEL,SIZE,HOTPLUG,RM", f"/dev/{parent}"])
+        ddevs = (disk or {}).get("blockdevices") or []
+        if ddevs:
+            d = ddevs[0]
+            hw.vendor = (d.get("vendor") or "").strip()
+            hw.model = (d.get("model") or "").strip()
+            try:
+                hw.disk_size = int(d.get("size") or 0)
+            except (TypeError, ValueError):
+                hw.disk_size = 0
+            hw.removable = bool(d.get("hotplug") or d.get("rm"))
+    return hw
+
+
+def _drive_hardware_windows(mount_point: str) -> Optional[DriveHardware]:
+    letter = mount_point[:1].upper()
+    if not letter.isalpha():
+        return None
+    data = run_powershell_json(
+        f"$v = Get-Volume -DriveLetter {letter}; "
+        f"$d = Get-Partition -DriveLetter {letter} | Get-Disk; "
+        "[pscustomobject]@{Id=[string]$v.UniqueId; Name=[string]$d.FriendlyName; "
+        "Size=[int64]$d.Size; Bus=[string]$d.BusType}"
+    )
+    if not data:
+        return None
+    d = data[0]
+    name = (d.get("Name") or "").strip()
+    vendor, _, model = name.partition(" ")
+    return DriveHardware(
+        volume_id=d.get("Id") or os.path.normpath(mount_point),
+        vendor=vendor,
+        model=model,
+        disk_size=int(d.get("Size") or 0),
+        removable=(d.get("Bus") or "").upper() == "USB",
+    )
