@@ -2,7 +2,7 @@
 
 # VentoyIsoUpdater
 
-A desktop GUI for managing Ventoy USB keys: checks for ISO updates, downloads with integrity verification, and manages the Ventoy GRUB2 theme.
+A desktop app (PySide6 / Qt Quick) for managing Ventoy USB keys: checks for ISO updates, downloads with integrity verification, creates Ventoy drives, keeps them in line with profiles, and customizes the Ventoy boot menu.
 
 ## Features
 
@@ -11,21 +11,20 @@ A desktop GUI for managing Ventoy USB keys: checks for ISO updates, downloads wi
 - **ISO downloads** with a progress bar and **real checksum verification** (SHA256/SHA512/MD5/SHA1, whichever the upstream source publishes — not just a checkbox)
 - **Version browser**: pick a specific version to download
 - **Automatic `ventoy.json` updates**: new folders are registered as `menu_class` entries
-- **GRUB2 theme management**:
-  - `theme.txt` editor with automatic backup (`.bak`)
-  - Theme image management (background, components)
-  - Distro icon management (`icons/` folder)
-  - Built-in logo repository (700+ Lutgaru icons)
-  - Composited theme preview via PIL
+- **Add ISOs by need** ("Repair a PC", "Try Linux", "Install Windows"…), with ready-made selections and a search across the 124 distributions
+- **Create a Ventoy drive** from a blank USB key in a guided four-step wizard
+- **Profiles**: the list of ISOs a drive should always carry (latest version, latest LTS or a pinned version), compared against the drive and fixed in one click; exported as a small `.ventoyprofile` file
+- **Boot menu editor**: live preview of the Ventoy GRUB2 theme at several resolutions, click an element to edit it (background, title, menu frame and its nine-slice images, selection, icons, countdown, fonts…), theme import/export as `.zip`, saved to the drive with a `.bak` backup
 - **Logos**: automatic download after each ISO, bulk sync
-- **Persistent preferences**: download folder, last-used drive, window geometry
-- **Bilingual interface**: French / English, switchable from the toolbar (applies on next restart)
+- **Everywhere search** (Ctrl K): ISOs on the drive, systems to add, profiles, drives, actions and settings
+- **Bilingual interface**: French / English, switched instantly; light, dark or system theme; three text sizes; keyboard shortcuts; contrasts checked against WCAG AA
+- **Persistent preferences**: download folder, speed limit, sounds, last-used drive
 
 ## Requirements
 
 - Python 3.11+
-- **Linux only**: the system package `python3-tk` (Tk bindings aren't installable via pip — most desktop installs already have it; otherwise `sudo apt install python3-tk` / `sudo dnf install python3-tkinter` / `sudo pacman -S tk`)
-- The Python dependencies listed in `requirements.txt`
+- The Python dependencies listed in `requirements.txt` (PySide6-Essentials brings Qt itself)
+- **Linux, under X11 only**: Qt 6 needs `libxcb-cursor0` (`sudo apt install libxcb-cursor0` / `sudo dnf install xcb-util-cursor`); Wayland sessions don't. The packaged builds already include it.
 
 ## Installation (from source)
 
@@ -46,10 +45,10 @@ python main.py
 
 ```bash
 ./build.sh
-# → dist/linux/VentoyIsoUpdater  (single executable, ~44 MB)
+# → dist/linux/VentoyIsoUpdater  (single executable, ~95 MB)
 ```
 
-This script bundles Python, all dependencies (`--collect-all customtkinter`) and the 65 `sources/` checkers directly into the binary — at runtime it only depends on universal system libraries (`libc`, `libz`, `libpthread`), not on an external Tk/X11 install. It therefore runs as-is on most recent x86_64 distributions regardless of which one it was built on (the only real constraint is the `glibc` version: a binary built on a very recent distro may refuse to start on a much older one — standard practice for any Linux packaging, not a limitation of this project).
+This script bundles Python, Qt (the QML interface, its plugins, the fonts, sounds and logos) and the 65 `sources/` checkers directly into the binary; the PyInstaller options live in `tools/build.py`, shared with `build.bat`. At runtime it only depends on universal system libraries (`libc`, `libz`, OpenGL/EGL, fontconfig), not on an installed Qt. It therefore runs as-is on most recent x86_64 distributions regardless of which one it was built on (the only real constraint is the `glibc` version: a binary built on a very recent distro may refuse to start on a much older one — standard practice for any Linux packaging, not a limitation of this project).
 
 **The produced binary is unique and identical no matter which distribution format is chosen afterward** — `.deb`, `.rpm`, `.AppImage` are *not* separate builds, they're four different ways of packaging that same executable for each distro family's package manager:
 
@@ -77,7 +76,7 @@ Then, pick one:
 
 ### macOS
 
-No build script provided yet — `python main.py` works (tkinter ships natively with Python on macOS), but no `.app`/`.dmg` is generated automatically.
+No build script provided yet — `python main.py` works, but no `.app`/`.dmg` is generated automatically.
 
 ### Automated builds and releases (GitHub Actions)
 
@@ -97,17 +96,23 @@ git push origin v1.2.3
 
 ```
 VentoyIsoUpdater/
-├── main.py                  # Entry point
-├── gui/
-│   ├── app.py               # GUI (customtkinter)
-│   └── i18n.py              # French/English translation lookup
+├── main.py                  # Entry point (python main.py --help: demo mode, theme, language…)
+├── gui_qt/                  # Interface (PySide6 / Qt Quick)
+│   ├── app.py               # Start-up, wiring of the objects exposed to QML
+│   ├── bridge/              # Python ↔ QML: drives, session, downloads, profiles, theme editor, search…
+│   ├── qml/                 # Pages and components
+│   ├── i18n.py              # French → English translations
+│   └── demo.py              # --demo: the sample situation of the mockups
 ├── core/
 │   ├── ventoy_scanner.py    # Ventoy drive detection and ISO scanning
 │   ├── version_checker.py   # Version-check orchestration
 │   ├── downloader.py        # Downloads with progress + checksum
 │   ├── ventoy_installer.py  # Installing Ventoy on a blank drive
 │   ├── iso_manager.py       # ISO file management
-│   ├── theme_manager.py     # GRUB2 theme management
+│   ├── theme_manager.py     # GRUB2 theme files on the drive
+│   ├── grub_theme.py        # theme.txt parser/editor, preview rendering
+│   ├── profiles.py          # Profiles and their comparison with a drive
+│   ├── i18n.py              # Translation of core's own messages
 │   └── preferences.py       # Persistent preferences
 ├── sources/                 # Per-distro version checkers (65 files)
 │   ├── base.py               # BaseChecker ABC + VersionInfo
@@ -120,11 +125,13 @@ VentoyIsoUpdater/
 │   └── distros.json         # Distribution registry
 ├── assets/
 │   ├── icon.png             # App icon
+│   ├── fonts/               # Inter, JetBrains Mono
+│   ├── sounds/              # done.wav, error.wav (tools/make_sounds.py)
 │   └── logos/               # Bundled logos (Pop!_OS, Proxmox, etc.)
 ├── requirements.txt
 ├── requirements-lock.txt    # Pinned versions, for reproducible builds
 ├── pyproject.toml
-├── build.sh / build.bat
+├── build.sh / build.bat     # → tools/build.py (PyInstaller)
 └── LICENSE
 ```
 

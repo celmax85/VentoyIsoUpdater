@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Bienvenue</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0f766e}a:hover{color:#115e59}
+.ib{transition:background .15s ease}
+.ib:hover{background:var(--hover)}
+.nav{transition:background .15s ease}
+.nav:hover{background:var(--hover)}
+.row{transition:background .15s ease}
+.row:hover{background:var(--hover)}
+.btn{transition:filter .15s ease, transform .1s ease}
+.btn:hover{filter:brightness(1.08)}
+.btn:active{transform:scale(0.98)}
+.card{transition:border-color .15s ease, transform .2s ease, box-shadow .2s ease}
+.card:hover{border-color:var(--accentline);transform:translateY(-2px)}
+.fade{animation:fadein .25s ease-out}
+.pulse{animation:pulse 2.2s ease-out infinite}
+.prog{background-image:linear-gradient(45deg,rgba(255,255,255,.22) 25%,transparent 25%,transparent 50%,rgba(255,255,255,.22) 50%,rgba(255,255,255,.22) 75%,transparent 75%);background-size:20px 20px;animation:stripes 1.2s linear infinite}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(20,184,166,.45)}70%{box-shadow:0 0 0 14px rgba(20,184,166,0)}100%{box-shadow:0 0 0 0 rgba(20,184,166,0)}}
+@keyframes stripes{to{background-position:20px 0}}
+@media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}}
+summary{cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+</style>
+</helmet>
+<div style="{{ rootStyle }}">
+<div style="position: absolute; top: 24px; left: 28px; display: flex; align-items: center; gap: 10px"><svg width="32" height="32" viewBox="0 0 256 256" role="img" aria-label="VentoyIsoUpdater"><rect x="8" y="8" width="240" height="240" rx="60" fill="#0f766e"></rect><rect x="100" y="40" width="56" height="46" rx="10" fill="#99f6e4"></rect><rect x="113" y="54" width="10" height="12" rx="2.5" fill="#0f766e"></rect><rect x="133" y="54" width="10" height="12" rx="2.5" fill="#0f766e"></rect><rect x="72" y="78" width="112" height="140" rx="26" fill="#ffffff"></rect><rect x="96" y="108" width="64" height="14" rx="7" fill="#0f766e"></rect><rect x="96" y="132" width="64" height="14" rx="7" fill="#0f766e" opacity="0.55"></rect><rect x="96" y="156" width="40" height="14" rx="7" fill="#0f766e" opacity="0.3"></rect><circle cx="184" cy="190" r="44" fill="#0f766e"></circle><circle cx="184" cy="190" r="34" fill="#f59e0b"></circle><path d="M184 172 v34 M170 186 l14 -14 l14 14" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"></path></svg><span style="font-size: 15px; font-weight: 700">VentoyIsoUpdater</span></div>
+<main style="flex: 1; min-width: 0; box-sizing: border-box; padding: 80px 32px 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; text-align: center">
+<div class="fade"><svg width="180" height="140" viewBox="0 0 180 140" fill="none" aria-hidden="true">
+<rect x="20" y="100" width="140" height="8" rx="4" fill="var(--surface2)"></rect>
+<rect x="62" y="22" width="56" height="24" rx="4" fill="var(--surface)" stroke="var(--border)" stroke-width="2"></rect>
+<rect x="74" y="29" width="8" height="8" rx="1.5" fill="var(--border)"></rect>
+<rect x="98" y="29" width="8" height="8" rx="1.5" fill="var(--border)"></rect>
+<rect x="52" y="44" width="76" height="60" rx="14" fill="var(--accentbg)"></rect>
+<rect x="66" y="58" width="48" height="6" rx="3" fill="var(--onaccent)" opacity="0.5"></rect>
+<rect x="66" y="70" width="32" height="6" rx="3" fill="var(--onaccent)" opacity="0.35"></rect>
+<circle cx="140" cy="36" r="6" fill="var(--warn)" opacity="0.8"></circle>
+<circle cx="34" cy="58" r="4" fill="var(--accent)" opacity="0.6"></circle>
+<circle cx="150" cy="78" r="3" fill="var(--accent)" opacity="0.5"></circle>
+</svg></div>
+<div style="display: flex; flex-direction: column; gap: 10px; max-width: 620px">
+<h1 style="margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.02em">Une seule clé USB pour démarrer tous tes systèmes</h1>
+<p style="margin: 0; font-size: 16px; color: var(--muted); line-height: 1.6">VentoyIsoUpdater remplit ta clé avec les systèmes que tu veux (Linux, Windows, outils de dépannage) et les garde à jour tout seul.</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; width: 100%; text-align: left">
+<a href="V2-MaCle.dc.html" class="card" style="flex: 1 1 300px; max-width: 400px; display: flex; flex-direction: column; gap: 14px; padding: 24px; border-radius: 18px; border: 1px solid var(--accentline); background: var(--surface); color: var(--text); text-decoration: none; box-shadow: var(--shadow); box-sizing: border-box">
+<span style="width: 48px; height: 48px; border-radius: 14px; background: var(--accentsoft); color: var(--accent); display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h6v5H9z"></path><path d="M7 7h10v8a5 5 0 0 1-10 0z"></path><path d="M10.5 4.5h0.01"></path><path d="M13.5 4.5h0.01"></path></svg></span>
+<span style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 18px; font-weight: 700">J'ai déjà une clé Ventoy</span>
+<span style="font-size: 14px; color: var(--muted); line-height: 1.5">Branche-la : on vérifie ce qu'il y a dessus et ce qui peut être mis à jour.</span>
+</span>
+<span style="display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--accent); font-weight: 600"><span class="pulse" style="width: 10px; height: 10px; border-radius: 5px; background: var(--accentbg)"></span>En attente d'une clé…</span>
+<span style="margin-top: auto; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 12px; align-self: flex-start; font-size: 15px; font-weight: 600; background: var(--accentbg); color: var(--onaccent)">Choisir une clé</span>
+</a>
+<a href="V2-CreerCle.dc.html" class="card" style="flex: 1 1 300px; max-width: 400px; display: flex; flex-direction: column; gap: 14px; padding: 24px; border-radius: 18px; border: 1px solid var(--border); background: var(--surface); color: var(--text); text-decoration: none; box-shadow: var(--shadow); box-sizing: border-box">
+<span style="width: 48px; height: 48px; border-radius: 14px; background: var(--surface2); color: var(--muted); display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8"></path><path d="M8 12h8"></path></svg></span>
+<span style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 18px; font-weight: 700">Créer une clé Ventoy</span>
+<span style="font-size: 14px; color: var(--muted); line-height: 1.5">On prépare une clé USB en 3 étapes. Attention, son contenu actuel sera effacé.</span>
+</span>
+
+<span style="margin-top: auto; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 12px; align-self: flex-start; font-size: 15px; font-weight: 600; background: var(--surface2); color: var(--text)">Commencer</span>
+</a>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; font-size: 14px">
+<a href="V2-Ajouter.dc.html" style="color: var(--accent); font-weight: 600; text-decoration: none">Parcourir les ISO sans clé</a>
+<a href="https://www.ventoy.net/fr/index.html" style="color: var(--accent); font-weight: 600; text-decoration: none">C'est quoi Ventoy ?</a>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["clair","sombre"],"default":"clair","section":"Apparence"},"$preview":{"width":1280,"height":800}}'>
+const THEMES = {"clair": "--bg:#f6f7f9;--side:#eef0f3;--surface:#ffffff;--surface2:#f2f4f7;--border:#dde1e7;--text:#15181d;--muted:#59626e;--faint:#69727e;--accent:#0f766e;--accentbg:#0f766e;--onaccent:#ffffff;--accentsoft:#e0f2ef;--accentline:#9fd8cf;--ok:#1a7f45;--oksoft:#e4f4ea;--okline:#b5dfc4;--warn:#9a5300;--warnsoft:#fdf0dc;--warnline:#f1cf9b;--danger:#b42318;--dangersoft:#fdeceb;--dangerline:#f3b8b3;--hover:#e9ecf0;--grub:#0c1220;--shadow:0 1px 2px rgba(16,24,40,0.06)", "sombre": "--bg:#111317;--side:#16191e;--surface:#1b1f25;--surface2:#222730;--border:#2a2f38;--text:#e7e9ed;--muted:#9ba3ae;--faint:#8a929d;--accent:#2dd4bf;--accentbg:#14b8a6;--onaccent:#04201d;--accentsoft:#12302d;--accentline:#1f5a53;--ok:#5fd08a;--oksoft:#16271c;--okline:#24432f;--warn:#f0a24b;--warnsoft:#2a2016;--warnline:#4a3519;--danger:#ff8a80;--dangersoft:#2a1616;--dangerline:#5a2622;--hover:#232831;--grub:#0c1220;--shadow:none"};
+class Component extends DCLogic {
+renderVals() { return { rootStyle: THEMES[this.props.theme ?? 'clair'] + ';min-height: 800px; position: relative; display: flex; flex-wrap: wrap; background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; font-size: 14px' }; }
+}
+</script>
+</body>
+</html>

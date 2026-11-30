@@ -5,6 +5,22 @@
 All notable changes to this project are documented in this file.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Changed
+- **New interface (PySide6 / Qt Quick) replacing CustomTkinter** — redesigned screen by screen from the mockups in `docs/refonte-ui/`: "My drive" (ISO list, details, one-click update of everything), "Add ISOs" by need with ready-made selections, a four-step "Create a Ventoy drive" wizard, a boot menu editor with live preview, profiles, an everywhere search (Ctrl K), light/dark/system theme, three text sizes, instant French/English switch, keyboard shortcuts, tray notifications and two optional sounds. `python main.py --demo` shows a sample situation without any drive.
+- **Build**: the PyInstaller options are in `tools/build.py`, shared by `build.sh` and `build.bat`; the binary bundles Qt, the QML interface, fonts and sounds (~95 MB). Packaging scripts (deb, rpm, AppImage, zip, Inno Setup) are unchanged.
+- **Dependencies**: customtkinter (and darkdetect) removed; PySide6-Essentials added. `python3-tk` is no longer needed on Linux.
+
+### Added
+- `core/grub_theme.py` (theme.txt parser and editor, preview rendering, nine-slice, PF2 fonts), `core/profiles.py` (profiles and their comparison with a drive), `core/i18n.py` (translation of the installer's messages, formerly in `gui/i18n.py`).
+
+### Removed
+- The CustomTkinter interface (`gui/`). `--qt`, which selected the new interface while both existed, is still accepted and ignored.
+
+### Fixed
+- `install.sh` looked for the binary in `dist/` while `build.sh` writes it to `dist/linux/`.
+
 ## [1.3.0] — 2026-11-21
 
 ### Fixed

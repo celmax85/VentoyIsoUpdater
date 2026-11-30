@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Créer une clé Ventoy</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0f766e}a:hover{color:#115e59}
+.ib{transition:background .15s ease}
+.ib:hover{background:var(--hover)}
+.nav{transition:background .15s ease}
+.nav:hover{background:var(--hover)}
+.row{transition:background .15s ease}
+.row:hover{background:var(--hover)}
+.btn{transition:filter .15s ease, transform .1s ease}
+.btn:hover{filter:brightness(1.08)}
+.btn:active{transform:scale(0.98)}
+.card{transition:border-color .15s ease, transform .2s ease, box-shadow .2s ease}
+.card:hover{border-color:var(--accentline);transform:translateY(-2px)}
+.fade{animation:fadein .25s ease-out}
+.pulse{animation:pulse 2.2s ease-out infinite}
+.prog{background-image:linear-gradient(45deg,rgba(255,255,255,.22) 25%,transparent 25%,transparent 50%,rgba(255,255,255,.22) 50%,rgba(255,255,255,.22) 75%,transparent 75%);background-size:20px 20px;animation:stripes 1.2s linear infinite}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(20,184,166,.45)}70%{box-shadow:0 0 0 14px rgba(20,184,166,0)}100%{box-shadow:0 0 0 0 rgba(20,184,166,0)}}
+@keyframes stripes{to{background-position:20px 0}}
+@media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}}
+summary{cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+</style>
+</helmet>
+<div style="{{ rootStyle }}">
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+<header style="display: flex; align-items: center; gap: 12px; padding: 16px 28px; border-bottom: 1px solid var(--border); background: var(--side)">
+<svg width="32" height="32" viewBox="0 0 256 256" role="img" aria-label="VentoyIsoUpdater"><rect x="8" y="8" width="240" height="240" rx="60" fill="#0f766e"></rect><rect x="100" y="40" width="56" height="46" rx="10" fill="#99f6e4"></rect><rect x="113" y="54" width="10" height="12" rx="2.5" fill="#0f766e"></rect><rect x="133" y="54" width="10" height="12" rx="2.5" fill="#0f766e"></rect><rect x="72" y="78" width="112" height="140" rx="26" fill="#ffffff"></rect><rect x="96" y="108" width="64" height="14" rx="7" fill="#0f766e"></rect><rect x="96" y="132" width="64" height="14" rx="7" fill="#0f766e" opacity="0.55"></rect><rect x="96" y="156" width="40" height="14" rx="7" fill="#0f766e" opacity="0.3"></rect><circle cx="184" cy="190" r="44" fill="#0f766e"></circle><circle cx="184" cy="190" r="34" fill="#f59e0b"></circle><path d="M184 172 v34 M170 186 l14 -14 l14 14" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<span style="font-size: 15px; font-weight: 700; flex: 1">Créer une clé Ventoy</span>
+<a href="V2-MaCle.dc.html" class="btn" style="display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 10px; color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 600"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg>Annuler</a>
+</header>
+<main style="flex: 1; box-sizing: border-box; width: 100%; max-width: 760px; margin: 0 auto; padding: 28px 24px 40px; display: flex; flex-direction: column; gap: 22px">
+<ol aria-label="Étapes" style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+<sc-for list="{{ steps }}" as="s" hint-placeholder-count="4">
+<li style="display: flex; align-items: center; gap: 8px">
+<span aria-current="{{ s.current }}" style="{{ s.dot }}">{{ s.mark }}</span>
+<span style="{{ s.labelStyle }}">{{ s.label }}</span>
+<sc-if value="{{ s.notLast }}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="width: 32px; height: 2px; border-radius: 1px; background: var(--border); margin: 0 4px"></span></sc-if>
+</li>
+</sc-for>
+</ol>
+<sc-if value="{{ is1 }}" hint-placeholder-val="{{ true }}">
+<section class="fade" style="background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 18px; box-shadow: var(--shadow)">
+<div style="display: flex; flex-direction: column; gap: 4px"><h1 style="margin: 0; font-size: 22px; font-weight: 700">Quelle clé USB veux-tu utiliser ?</h1><p style="margin: 0; font-size: 14px; color: var(--muted)">Branche-la si ce n'est pas déjà fait, elle apparaîtra ici toute seule.</p></div>
+<div role="radiogroup" aria-label="Clés USB détectées" style="display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{ usbs }}" as="u" hint-placeholder-count="3">
+<button type="button" role="radio" aria-checked="{{ u.on }}" onClick="{{ u.pick }}" class="card" style="{{ u.style }}">
+<span style="{{ u.radio }}"><span style="{{ u.radioDot }}"></span></span>
+<span style="width: 40px; height: 40px; border-radius: 10px; background: var(--surface2); color: var(--muted); display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h6v5H9z"></path><path d="M7 7h10v8a5 5 0 0 1-10 0z"></path><path d="M10.5 4.5h0.01"></path><path d="M13.5 4.5h0.01"></path></svg></span>
+<span style="display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; text-align: left">
+<span style="font-size: 15px; font-weight: 600; color: var(--text)">{{ u.name }} <span style="font-weight: 500; color: var(--muted)">· {{ u.size }}</span></span>
+<span style="font-size: 13px; color: var(--muted)">{{ u.content }} · <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px">{{ u.dev }}</span></span>
+</span>
+<sc-if value="{{ u.big }}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 13px; background: var(--warnsoft); color: var(--warn); font-size: 12px; font-weight: 600"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3z"></path><path d="M12 10v4"></path><path d="M12 17h0.01"></path></svg>Disque externe</span></sc-if>
+</button>
+</sc-for>
+</div>
+<p style="margin: 0; font-size: 13px; color: var(--muted); line-height: 1.5">Les clés qui ont déjà Ventoy n'apparaissent pas ici. Pour mettre Ventoy à jour sur une clé existante, passe par <a href="V2-MaCle.dc.html" style="color: var(--accent); font-weight: 600; text-decoration: none">Ma clé</a> : tes ISO sont conservées.</p>
+</section>
+</sc-if>
+<sc-if value="{{ is2 }}" hint-placeholder-val="{{ false }}">
+<section class="fade" style="background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 18px; box-shadow: var(--shadow)">
+<div style="display: flex; flex-direction: column; gap: 4px"><h1 style="margin: 0; font-size: 22px; font-weight: 700">Quelques réglages</h1><p style="margin: 0; font-size: 14px; color: var(--muted)">Les réglages par défaut conviennent à presque tout le monde.</p></div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Nom de la clé
+<input type="text" value="Ventoy" style="height: 42px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-family: inherit; font-size: 15px; max-width: 360px">
+<span style="font-size: 12px; font-weight: 400; color: var(--muted)">C'est ce nom qui s'affichera quand tu brancheras la clé.</span>
+</label>
+<fieldset style="border: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+<legend style="font-size: 14px; font-weight: 600; margin-bottom: 8px">Une fois la clé prête</legend>
+<sc-for list="{{ afters }}" as="a" hint-placeholder-count="3">
+<button type="button" role="radio" aria-checked="{{ a.on }}" onClick="{{ a.pick }}" class="card" style="{{ a.style }}">
+<span style="{{ a.radio }}"><span style="{{ a.radioDot }}"></span></span>
+<span style="display: flex; flex-direction: column; gap: 2px; text-align: left"><span style="font-size: 14px; font-weight: 600; color: var(--text)">{{ a.label }}</span><span style="font-size: 13px; color: var(--muted)">{{ a.sub }}</span></span>
+</button>
+</sc-for>
+</fieldset>
+<div style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; background: var(--oksoft); border: 1px solid var(--okline); font-size: 13px">
+<span style="color: var(--ok); display: flex"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4L19 7"></path></svg></span><span><strong>Ventoy 1.1.07</strong> (dernière version) est prêt, fichier vérifié (SHA-256).</span>
+</div>
+<details style="border-top: 1px solid var(--border); padding-top: 14px">
+<summary style="display: flex; align-items: center; justify-content: space-between; font-size: 14px; font-weight: 600"><span>Options avancées</span><span style="color: var(--muted); display: flex"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg></span></summary>
+<div style="display: flex; flex-direction: column; gap: 14px; padding-top: 14px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; justify-content: space-between">
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600">Type de partition <button type="button" class="ib" aria-label="MBR marche sur presque tous les PC, même anciens. GPT est utile pour les clés de plus de 2 To." title="MBR marche sur presque tous les PC, même anciens. GPT est utile pour les clés de plus de 2 To." style="width: 20px; height: 20px; border-radius: 10px; border: none; background: transparent; color: var(--faint); display: inline-flex; align-items: center; justify-content: center; cursor: help; padding: 0; vertical-align: middle"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.2"></path><path d="M12 17h0.01"></path></svg></button></span><span style="font-size: 12px; color: var(--muted)">MBR conseillé</span></span>
+<div role="group" aria-label="Type de partition" style="display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--surface2); border: 1px solid var(--border)"><button type="button" aria-pressed="true" class="btn" style="height: 32px; padding: 0 14px; border-radius: 8px; border: none; font-family: inherit; font-size: 13px; font-weight: 600; background: var(--surface); color: var(--text)">MBR</button><button type="button" aria-pressed="false" class="btn" style="height: 32px; padding: 0 14px; border-radius: 8px; border: none; font-family: inherit; font-size: 13px; font-weight: 600; background: transparent; color: var(--muted)">GPT</button></div>
+</div>
+<label style="display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600">Compatibilité Secure Boot <button type="button" class="ib" aria-label="Permet de démarrer sur les PC où le démarrage sécurisé est activé, sans toucher au BIOS." title="Permet de démarrer sur les PC où le démarrage sécurisé est activé, sans toucher au BIOS." style="width: 20px; height: 20px; border-radius: 10px; border: none; background: transparent; color: var(--faint); display: inline-flex; align-items: center; justify-content: center; cursor: help; padding: 0; vertical-align: middle"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.2"></path><path d="M12 17h0.01"></path></svg></button></span><span style="font-size: 12px; color: var(--muted)">Activé par défaut</span></span><input type="checkbox" role="switch" checked style="width: 20px; height: 20px; accent-color: #0f766e; margin: 0"></label>
+<label style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600">Espace réservé en fin de clé</span><span style="font-size: 12px; color: var(--muted)">Pour garder une partition à part (fichiers perso)</span></span><span style="display: flex; align-items: center; gap: 6px"><input type="number" value="0" min="0" style="width: 72px; height: 36px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-family: inherit; font-size: 14px"><span style="font-size: 13px; color: var(--muted)">Go</span></span></label>
+</div>
+</details>
+</section>
+</sc-if>
+<sc-if value="{{ is3 }}" hint-placeholder-val="{{ false }}">
+<section class="fade" style="background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 18px; box-shadow: var(--shadow)">
+<div style="display: flex; flex-direction: column; gap: 4px"><h1 style="margin: 0; font-size: 22px; font-weight: 700">On vérifie avant d'effacer</h1><p style="margin: 0; font-size: 14px; color: var(--muted)">Relis bien : on ne pourra pas revenir en arrière.</p></div>
+<dl style="margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 12px 24px; font-size: 14px; padding: 16px; border-radius: 12px; background: var(--surface2)">
+<dt style="color: var(--muted)">Clé</dt><dd style="margin: 0; font-weight: 600">{{ cur.name }} · {{ cur.size }} <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 400; color: var(--muted)">{{ cur.dev }}</span></dd>
+<dt style="color: var(--muted)">Nom</dt><dd style="margin: 0; font-weight: 600">Ventoy</dd>
+<dt style="color: var(--muted)">Ventoy</dt><dd style="margin: 0; font-weight: 600">1.1.07 · MBR · Secure Boot</dd>
+<dt style="color: var(--muted)">Ensuite</dt><dd style="margin: 0; font-weight: 600">{{ afterLabel }}</dd>
+</dl>
+<div role="alert" style="display: flex; gap: 12px; padding: 14px 16px; border-radius: 12px; background: var(--dangersoft); border: 1px solid var(--dangerline)">
+<span style="color: var(--danger); display: flex; flex-shrink: 0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3z"></path><path d="M12 10v4"></path><path d="M12 17h0.01"></path></svg></span>
+<div style="display: flex; flex-direction: column; gap: 3px"><span style="font-size: 15px; font-weight: 700; color: var(--danger)">Tout le contenu de {{ cur.name }} sera effacé</span><span style="font-size: 13px; color: var(--text)">{{ cur.content }}. Copie ce que tu veux garder avant de continuer.</span></div>
+</div>
+<label style="display: flex; align-items: center; gap: 12px; font-size: 15px; cursor: pointer"><input type="checkbox" checked="{{ ack }}" onChange="{{ toggleAck }}" style="width: 22px; height: 22px; accent-color: #b42318; margin: 0"><span>J'ai compris, je veux effacer cette clé</span></label>
+</section>
+</sc-if>
+<sc-if value="{{ is4 }}" hint-placeholder-val="{{ false }}">
+<section class="fade" style="background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 18px; box-shadow: var(--shadow)">
+<div style="display: flex; flex-direction: column; gap: 4px"><h1 style="margin: 0; font-size: 22px; font-weight: 700">Installation en cours…</h1><p style="margin: 0; font-size: 14px; color: var(--muted)">Ne débranche pas la clé. Ça prend en général moins d'une minute.</p></div>
+<div role="progressbar" aria-label="Installation de Ventoy" aria-valuenow="65" aria-valuemin="0" aria-valuemax="100" style="height: 12px; border-radius: 6px; background: var(--surface2); overflow: hidden"><div class="prog" style="width: 65%; height: 100%; background-color: var(--accentbg); border-radius: 6px"></div></div>
+<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 14px">
+<li style="display: flex; align-items: center; gap: 10px; color: var(--ok)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4L19 7"></path></svg><span style="color: var(--text)">Démontage de la clé</span></li>
+<li style="display: flex; align-items: center; gap: 10px; color: var(--ok)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4L19 7"></path></svg><span style="color: var(--text)">Création des partitions</span></li>
+<li style="display: flex; align-items: center; gap: 10px"><span class="pulse" style="width: 18px; height: 18px; border-radius: 9px; background: var(--accentbg); display: inline-block"></span><span style="font-weight: 600">Copie de Ventoy</span></li>
+<li style="display: flex; align-items: center; gap: 10px; color: var(--faint)"><span style="width: 16px; height: 16px; border-radius: 8px; border: 2px solid var(--border); display: inline-block"></span><span>Vérification finale</span></li>
+</ul>
+<details><summary style="font-size: 13px; font-weight: 600; color: var(--muted)">Afficher le journal technique</summary><div style="margin-top: 10px; padding: 12px; border-radius: 10px; background: var(--surface2); font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.7; color: var(--muted)">umount /dev/sdb1 … ok<br>Ventoy2Disk.sh -i -s -L Ventoy /dev/sdb<br>Create partitions … ok<br>Write Ventoy to disk …</div></details>
+</section>
+</sc-if>
+<sc-if value="{{ is5 }}" hint-placeholder-val="{{ false }}">
+<section class="fade" style="background: var(--surface); border: 1px solid var(--okline); border-radius: 18px; padding: 32px 24px; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; box-shadow: var(--shadow)">
+<span style="width: 64px; height: 64px; border-radius: 32px; background: var(--oksoft); color: var(--ok); display: flex; align-items: center; justify-content: center"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4L19 7"></path></svg></span>
+<h1 style="margin: 0; font-size: 26px; font-weight: 700">Ta clé est prête !</h1>
+<p style="margin: 0; font-size: 15px; color: var(--muted); max-width: 460px; line-height: 1.5">« Ventoy » sur {{ cur.name }} est installée et vide. {{ doneText }}</p>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: center">
+<a href="V2-MaCle.dc.html" class="btn" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 10px; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer; text-decoration: none; white-space: nowrap; box-sizing: border-box; background: var(--accentbg); color: var(--onaccent); border: 1px solid var(--accentbg); "><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h6v5H9z"></path><path d="M7 7h10v8a5 5 0 0 1-10 0z"></path><path d="M10.5 4.5h0.01"></path><path d="M13.5 4.5h0.01"></path></svg><span>Ouvrir Ma clé</span></a>
+<a href="V2-Ajouter.dc.html" class="btn" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 10px; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer; text-decoration: none; white-space: nowrap; box-sizing: border-box; background: var(--surface); color: var(--text); border: 1px solid var(--border); "><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg><span>Ajouter des ISO</span></a>
+</div>
+</section>
+</sc-if>
+<sc-if value="{{ showNav }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; justify-content: space-between; gap: 12px">
+<button type="button" onClick="{{ back }}" disabled="{{ noBack }}" class="btn" style="{{ backStyle }}">Retour</button>
+<button type="button" onClick="{{ next }}" disabled="{{ noNext }}" class="btn" style="{{ nextStyle }}">{{ nextLabel }}</button>
+</div>
+</sc-if>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["clair","sombre"],"default":"clair","section":"Apparence"},"$preview":{"width":1280,"height":900}}'>
+const THEMES = {"clair": "--bg:#f6f7f9;--side:#eef0f3;--surface:#ffffff;--surface2:#f2f4f7;--border:#dde1e7;--text:#15181d;--muted:#59626e;--faint:#69727e;--accent:#0f766e;--accentbg:#0f766e;--onaccent:#ffffff;--accentsoft:#e0f2ef;--accentline:#9fd8cf;--ok:#1a7f45;--oksoft:#e4f4ea;--okline:#b5dfc4;--warn:#9a5300;--warnsoft:#fdf0dc;--warnline:#f1cf9b;--danger:#b42318;--dangersoft:#fdeceb;--dangerline:#f3b8b3;--hover:#e9ecf0;--grub:#0c1220;--shadow:0 1px 2px rgba(16,24,40,0.06)", "sombre": "--bg:#111317;--side:#16191e;--surface:#1b1f25;--surface2:#222730;--border:#2a2f38;--text:#e7e9ed;--muted:#9ba3ae;--faint:#8a929d;--accent:#2dd4bf;--accentbg:#14b8a6;--onaccent:#04201d;--accentsoft:#12302d;--accentline:#1f5a53;--ok:#5fd08a;--oksoft:#16271c;--okline:#24432f;--warn:#f0a24b;--warnsoft:#2a2016;--warnline:#4a3519;--danger:#ff8a80;--dangersoft:#2a1616;--dangerline:#5a2622;--hover:#232831;--grub:#0c1220;--shadow:none"};
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { step: 1, usb: 'sdc', ack: false, after: 'profile' }; this.timer = null; }
+componentWillUnmount() { if (this.timer) clearTimeout(this.timer); }
+renderVals() {
+const st = this.state;
+const USBS = [
+{ id: 'sdb', name: 'SanDisk Ultra', size: '64 Go', dev: '/dev/sdb', content: 'Contient 3 fichiers (12,4 Go)', big: false },
+{ id: 'sdc', name: 'Kingston DataTraveler', size: '32 Go', dev: '/dev/sdc', content: 'Vide', big: false },
+{ id: 'sdd', name: 'Samsung T7', size: '1 To', dev: '/dev/sdd', content: 'Contient 418 Go de fichiers', big: true }
+];
+const radio = (on) => 'width: 20px; height: 20px; border-radius: 10px; flex-shrink: 0; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 2px solid ' + (on ? 'var(--accent)' : 'var(--border)');
+const radioDot = (on) => 'width: 10px; height: 10px; border-radius: 5px; background: ' + (on ? 'var(--accent)' : 'transparent');
+const optStyle = (on) => 'display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; border-radius: 14px; cursor: pointer; font-family: inherit; border: 1px solid ' + (on ? 'var(--accent)' : 'var(--border)') + '; background: ' + (on ? 'var(--accentsoft)' : 'var(--surface)');
+const usbs = USBS.map((u) => Object.assign({}, u, { on: st.usb === u.id ? 'true' : 'false', pick: () => this.setState({ usb: u.id, ack: false }), style: optStyle(st.usb === u.id), radio: radio(st.usb === u.id), radioDot: radioDot(st.usb === u.id) }));
+const AFTERS = [
+{ id: 'none', label: 'Rien pour l’instant', sub: 'Je copierai mes ISO moi-même' },
+{ id: 'profile', label: 'Remplir avec le profil « Clé dépannage »', sub: '6 ISO · 17,1 Go, téléchargées et copiées automatiquement' },
+{ id: 'pick', label: 'Choisir des ISO', sub: 'On t’emmène dans « Ajouter des ISO »' }
+];
+const afters = AFTERS.map((a) => Object.assign({}, a, { on: st.after === a.id ? 'true' : 'false', pick: () => this.setState({ after: a.id }), style: optStyle(st.after === a.id), radio: radio(st.after === a.id), radioDot: radioDot(st.after === a.id) }));
+const cur = USBS.find((u) => u.id === st.usb);
+const labels = ['La clé', 'Réglages', 'Vérification', 'Installation'];
+const steps = labels.map((l, i) => {
+const n = i + 1; const done = st.step > n; const on = st.step === n;
+return { label: l, mark: done ? '✓' : String(n), current: on ? 'step' : 'false', notLast: n < 4,
+dot: 'width: 28px; height: 28px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; box-sizing: border-box; ' + (done ? 'background: var(--oksoft); color: var(--ok)' : on ? 'background: var(--accentbg); color: var(--onaccent)' : 'background: var(--surface2); color: var(--muted)'),
+labelStyle: 'font-size: 14px; font-weight: ' + (on ? '700' : '500') + '; color: ' + (on || done ? 'var(--text)' : 'var(--muted)') };
+});
+const goNext = () => {
+if (st.step === 3) { this.setState({ step: 4 }); this.timer = setTimeout(() => this.setState({ step: 5 }), 2600); return; }
+this.setState({ step: Math.min(st.step + 1, 5) });
+};
+const noNext = st.step === 3 && !st.ack;
+const danger = st.step === 3;
+const afterLabel = AFTERS.find((a) => a.id === st.after).label;
+const doneText = st.after === 'profile' ? 'Les 6 ISO du profil « Clé dépannage » sont en cours de téléchargement, tu peux suivre ça dans la barre de gauche.' : st.after === 'pick' ? 'Choisis maintenant les systèmes à mettre dessus.' : 'Copie tes ISO dessus quand tu veux.';
+return { rootStyle: THEMES[this.props.theme ?? 'clair'] + ';min-height: 860px; display: flex; flex-wrap: wrap; background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; font-size: 14px',
+steps: steps, usbs: usbs, afters: afters, cur: cur, ack: st.ack, afterLabel: afterLabel, doneText: doneText,
+toggleAck: () => this.setState({ ack: !st.ack }),
+is1: st.step === 1, is2: st.step === 2, is3: st.step === 3, is4: st.step === 4, is5: st.step === 5,
+showNav: st.step < 4,
+back: () => this.setState({ step: Math.max(1, st.step - 1), ack: false }),
+noBack: st.step === 1,
+next: goNext, noNext: noNext,
+nextLabel: st.step === 3 ? 'Effacer et installer' : 'Continuer',
+backStyle: 'height: 44px; padding: 0 18px; border-radius: 12px; font-family: inherit; font-size: 15px; font-weight: 600; background: transparent; border: 1px solid var(--border); color: ' + (st.step === 1 ? 'var(--faint)' : 'var(--text)') + '; cursor: ' + (st.step === 1 ? 'default' : 'pointer') + '; visibility: ' + (st.step === 1 ? 'hidden' : 'visible'),
+nextStyle: 'height: 44px; padding: 0 22px; border-radius: 12px; font-family: inherit; font-size: 15px; font-weight: 600; ' + (noNext ? 'background: var(--surface2); color: var(--faint); border: 1px solid var(--border); cursor: not-allowed' : danger ? 'background: #b42318; color: #ffffff; border: 1px solid #b42318; cursor: pointer' : 'background: var(--accentbg); color: var(--onaccent); border: 1px solid var(--accentbg); cursor: pointer')
+};
+}
+}
+</script>
+</body>
+</html>
