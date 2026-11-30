@@ -20,6 +20,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 - `install.sh` looked for the binary in `dist/` while `build.sh` writes it to `dist/linux/`.
+- PySide6 6.12.0 is excluded: under Python 3.11, each emission of a bool signal drops a reference to `True`/`False`, and the app aborts after a few thousand ("bool_dealloc"). A test catches it.
 
 ## [1.3.0] — 2026-11-21
 

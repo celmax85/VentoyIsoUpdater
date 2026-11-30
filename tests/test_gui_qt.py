@@ -279,3 +279,27 @@ class TestQmlLoads:
             qInstallMessageHandler(previous)
         relevant = [m for m in messages if "qml" in m.lower() or "file://" in m]
         assert not relevant, "\n".join(relevant)
+
+
+@pytest.mark.skipif(sys.version_info >= (3, 12),
+                    reason="bools are immortal from Python 3.12: their reference count means nothing")
+def test_bool_signals_keep_their_references(qapp):
+    """PySide6 6.12.0 drops a reference to True/False each time a bool
+    signal is emitted: under Python 3.11 (bools not immortal) the app
+    aborts after a few thousand emissions ("bool_dealloc"). That version is
+    excluded in requirements.txt; this catches it, or the same bug in
+    another release, before it reaches users."""
+    from PySide6.QtCore import QObject, Signal
+
+    class Emitter(QObject):
+        flag = Signal(bool)
+
+    e = Emitter()
+    received = []
+    e.flag.connect(received.append)
+    before = sys.getrefcount(True)
+    for _ in range(200):
+        e.flag.emit(True)
+    assert len(received) == 200
+    received.clear()
+    assert sys.getrefcount(True) >= before
