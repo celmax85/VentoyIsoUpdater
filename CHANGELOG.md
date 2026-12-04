@@ -5,6 +5,11 @@
 All notable changes to this project are documented in this file.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Fixed
+- **Linux packages (.AppImage/.deb/.rpm) failed to start on Ubuntu 24.04 and other systems older than the build machine** ("GLIBC_2.43 not found"): the release is now built in an Ubuntu 22.04 container, so it runs on any system with glibc 2.35 or newer.
+
 ## [2.0.0] — 2026-11-30
 
 ### Changed

@@ -5,6 +5,11 @@
 Toutes les modifications notables de ce projet sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [Non publié]
+
+### Corrigé
+- **Les paquets Linux (.AppImage/.deb/.rpm) ne démarraient pas sur Ubuntu 24.04 et les systèmes plus anciens que la machine de build** (« GLIBC_2.43 not found ») : la release est désormais construite dans un conteneur Ubuntu 22.04 et fonctionne sur tout système avec glibc 2.35 ou plus récent.
+
 ## [2.0.0] — 2026-11-30
 
 ### Modifié
