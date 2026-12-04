@@ -5,7 +5,7 @@
 Toutes les modifications notables de ce projet sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
-## [Non publié]
+## [2.0.1] — 2026-12-04
 
 ### Corrigé
 - **Les paquets Linux (.AppImage/.deb/.rpm) ne démarraient pas sur Ubuntu 24.04 et les systèmes plus anciens que la machine de build** (« GLIBC_2.43 not found ») : la release est désormais construite dans un conteneur Ubuntu 22.04 et fonctionne sur tout système avec glibc 2.35 ou plus récent.
@@ -110,6 +110,7 @@ Format basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 ### Interne
 - Tous les commentaires de code, docstrings et messages de log de diagnostic traduits en anglais (auparavant en français en premier). Aucun effet sur l'interface ou le comportement de l'application — le switch français/anglais visible par l'utilisateur n'est pas concerné.
 
+[2.0.1]: https://github.com/celmax85/VentoyIsoUpdater/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/celmax85/VentoyIsoUpdater/compare/v1.3.0...v2.0.0
 [1.3.0]: https://github.com/celmax85/VentoyIsoUpdater/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/celmax85/VentoyIsoUpdater/compare/v1.1.1...v1.2.0

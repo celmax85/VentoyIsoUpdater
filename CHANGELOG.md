@@ -5,7 +5,7 @@
 All notable changes to this project are documented in this file.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [2.0.1] — 2026-12-04
 
 ### Fixed
 - **Linux packages (.AppImage/.deb/.rpm) failed to start on Ubuntu 24.04 and other systems older than the build machine** ("GLIBC_2.43 not found"): the release is now built in an Ubuntu 22.04 container, so it runs on any system with glibc 2.35 or newer.
@@ -110,6 +110,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Internal
 - Every code comment, docstring, and diagnostic log message translated to English (previously French-first). No effect on the app's UI or behavior — the French/English toggle for what the *user* sees is untouched.
 
+[2.0.1]: https://github.com/celmax85/VentoyIsoUpdater/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/celmax85/VentoyIsoUpdater/compare/v1.3.0...v2.0.0
 [1.3.0]: https://github.com/celmax85/VentoyIsoUpdater/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/celmax85/VentoyIsoUpdater/compare/v1.1.1...v1.2.0
