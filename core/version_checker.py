@@ -107,7 +107,6 @@ def _load_checkers():
         from sources.whonix import WhonixChecker
         from sources.hirens import HirensChecker
         from sources.elementary import ElementaryChecker
-        from sources.omarchy import OmarchyChecker
 
         _CHECKER_REGISTRY.update({
             "ubuntu":          UbuntuChecker,
@@ -174,7 +173,6 @@ def _load_checkers():
             "whonix":          WhonixChecker,
             "hirens":          HirensChecker,
             "elementary":      ElementaryChecker,
-            "omarchy":         OmarchyChecker,
         })
 
 
@@ -201,25 +199,37 @@ def _check_one(iso: IsoEntry, distros_db: dict) -> CheckResult:
         return CheckResult(iso=iso, status=UpdateStatus.UNKNOWN)
 
     checker = checker_cls(variant=variant, arch=arch)
-
-    # Distros with no public API -> manual check
-    if checker_id in ("windows",):
-        return CheckResult(iso=iso, status=UpdateStatus.MANUAL)
+    manual = is_manual(distro_cfg)
 
     try:
         latest = checker.get_latest_version()
     except Exception as e:
+        if manual:
+            return CheckResult(iso=iso, status=UpdateStatus.MANUAL)
         return CheckResult(iso=iso, status=UpdateStatus.ERROR, error_msg=str(e))
 
     if latest is None:
+        # Windows 10/11: Microsoft's page unreachable or changed -> by hand
+        if manual:
+            return CheckResult(iso=iso, status=UpdateStatus.MANUAL)
         return CheckResult(iso=iso, status=UpdateStatus.ERROR, error_msg="Impossible de contacter la source")
 
     local_ver = iso.local_version
     if local_ver is None:
         local_ver = checker.parse_local_version(iso.filename)
+    if local_ver is None:
+        identified = checker.identify_local(iso.filename, iso.size_bytes, latest)
+        if not isinstance(identified, str):
+            identified = None
+        if identified == "":
+            # an older release under an unversioned name (Hiren's HBCD_PE_x64.iso)
+            return CheckResult(iso=iso, status=UpdateStatus.OUTDATED, latest_info=latest)
+        if identified:
+            iso.local_version = local_ver = identified
 
     if local_ver is None:
-        return CheckResult(iso=iso, status=UpdateStatus.UNKNOWN, latest_info=latest)
+        return CheckResult(iso=iso, status=UpdateStatus.MANUAL if manual else UpdateStatus.UNKNOWN,
+                           latest_info=latest)
 
     try:
         outdated = checker.is_outdated(local_ver, latest.version)
@@ -266,7 +276,15 @@ def check_all(
 
 from core.logger import logger  # noqa: E402
 
-MANUAL_CHECKERS = ("windows",)   # no public download link: the user downloads by hand
+MANUAL_CHECKERS = ("windows",)   # kept for compatibility: use is_manual()
+
+
+def is_manual(distro_cfg: dict) -> bool:
+    """True when the ISO has no public download link and the user
+    downloads it by hand from the publisher's page: Windows 10/11 (Windows
+    Server's evaluation ISOs are linked directly — see sources/windows.py)."""
+    return (distro_cfg.get("checker") == "windows"
+            and not str(distro_cfg.get("checker_variant") or "").startswith("server"))
 
 
 def get_checker(distro_cfg: dict):

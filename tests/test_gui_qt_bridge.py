@@ -189,6 +189,101 @@ class TestDriveSession:
         settle(qapp)
         assert session.selected["path"] == path
 
+    def test_older_drive_offered_the_current_layout(self, qapp, prefs, demo, catalog, tmp_path):
+        from core import drive_layout
+        from core.version import APP_VERSION
+        src = demo.drives[0]
+        mount = str(tmp_path / "old")
+        sparse_copytree(src.drive.mount_point, mount)
+        stray = os.path.join(mount, "debian-13.2.0-amd64-netinst.iso")
+        with open(stray, "wb") as f:
+            f.write(b"iso")
+        drive_layout.write_marker(mount, "1.9.0")
+        det = dc_replace(src, drive=dc_replace(src.drive, mount_point=mount,
+                                               ventoy_json_path=os.path.join(mount, "ventoy", "ventoy.json")))
+        _, session = make(qapp, demo, catalog, detect=lambda: [det])
+        offer = session.layoutOffer
+        assert offer["keyVersion"] == "1.9.0" and offer["appVersion"] == APP_VERSION
+        assert {"name": "Debian", "from": "debian-13.2.0-amd64-netinst.iso",
+                "to": "linux/Debian/debian-13.2.0-amd64-netinst.iso"} in offer["moves"]
+
+        session.reorganizeDrive()
+        settle(qapp, 8)
+        assert session.layoutOffer == {}
+        assert not os.path.exists(stray)
+        assert os.path.exists(os.path.join(mount, "linux", "Debian", "debian-13.2.0-amd64-netinst.iso"))
+        marker = drive_layout.read_marker(mount)
+        assert marker["app_version"] == APP_VERSION and marker["created_with"] == "1.9.0"
+        assert any(r["filename"] == "debian-13.2.0-amd64-netinst.iso" for r in session.model.rows())
+
+    def test_missing_grub_icons_are_completed(self, qapp, prefs, demo, catalog, tmp_path):
+        from PIL import Image
+        src = demo.drives[0]
+        mount = str(tmp_path / "icons")
+        sparse_copytree(src.drive.mount_point, mount)
+        icons = os.path.join(mount, "ventoy", "theme", "icons")
+        os.makedirs(icons, exist_ok=True)
+        for f in os.listdir(icons):
+            os.remove(os.path.join(icons, f))
+        Image.new("RGBA", (8, 8)).save(os.path.join(icons, "Debian.png"))     # other case: kept
+        with open(os.path.join(mount, "debian-13.2.0-amd64-netinst.iso"), "wb") as f:
+            f.write(b"iso")
+        det = dc_replace(src, drive=dc_replace(src.drive, mount_point=mount, theme_icons_dir=icons))
+        _, session = make(qapp, demo, catalog, detect=lambda: [det])
+        names = set(os.listdir(icons))
+        assert "Debian.png" in names and "debian.png" not in names
+        assert "fedora.png" in names and "ubuntu.png" in names                # bundled logos
+        assert all(Image.open(os.path.join(icons, n)).size[0] <= 128 for n in names)
+
+    def test_layout_offer_can_be_postponed(self, qapp, prefs, demo, catalog, tmp_path):
+        src = demo.drives[0]
+        mount = str(tmp_path / "old")
+        sparse_copytree(src.drive.mount_point, mount)
+        with open(os.path.join(mount, "debian-13.2.0-amd64-netinst.iso"), "wb") as f:
+            f.write(b"iso")
+        det = dc_replace(src, drive=dc_replace(src.drive, mount_point=mount))
+        drives, session = make(qapp, demo, catalog, detect=lambda: [det])
+        assert session.layoutOffer["count"] >= 1 and session.layoutOffer["keyVersion"] == ""
+        session.dismissLayout()
+        assert session.layoutOffer == {}
+        session.rescan()
+        settle(qapp)
+        assert session.layoutOffer == {}          # not again until the next version
+        assert os.path.exists(os.path.join(mount, "debian-13.2.0-amd64-netinst.iso"))
+
+    def test_integrity_checked_without_asking_and_remembered(self, qapp, prefs, demo, catalog):
+        hashed = []
+
+        def hasher(path, algo="sha256", progress=None, cancelled=None):
+            hashed.append(path)
+            return demo.hash(path, algo, progress, cancelled)
+
+        drives = DriveManager(detect=demo.detect, watch=False, default_names=demo.names)
+        session = DriveSession(catalog, drives, checker=demo.check, hasher=hasher)
+        drives.rescan()
+        settle(qapp, 8)
+        verifiable = [r for r in session.model.rows() if DriveSession._can_verify(r)]
+        assert verifiable and all(r["integrity"] == "ok" for r in verifiable)
+        assert len(hashed) == len(verifiable)
+        assert session.summary["intact"] == len(verifiable) and session.summary["verifying"] == 0
+
+        # plugged in again: the digests are remembered, nothing is read again
+        drives2 = DriveManager(detect=demo.detect, watch=False, default_names=demo.names)
+        again = DriveSession(catalog, drives2, checker=demo.check, hasher=hasher)
+        drives2.rescan()
+        settle(qapp, 8)
+        assert len(hashed) == len(verifiable)
+        assert all(r["integrity"] == "ok" for r in again.model.rows() if DriveSession._can_verify(r))
+
+    def test_damaged_iso_reported(self, qapp, prefs, demo, catalog):
+        drives = DriveManager(detect=demo.detect, watch=False, default_names=demo.names)
+        session = DriveSession(catalog, drives, checker=demo.check,
+                               hasher=lambda p, a="sha256", **_k: "f" * 64)
+        drives.rescan()
+        settle(qapp, 8)
+        assert session.summary["corrupt"] >= 1
+        assert any(r["integrity"] == "bad" for r in session.model.rows())
+
     def test_drive_badge_updated(self, qapp, prefs, demo, catalog):
         drives, _ = make(qapp, demo, catalog)
         assert drives.current["updates"] == 3
@@ -248,6 +343,28 @@ class TestDriveSession:
         outdated = next(i for i, r in enumerate(rows) if r["status"] == "outdated")
         session.verifyIntegrity(outdated)       # no checksum for an old version
         assert session.model.row(outdated)["integrity"] != "checking"
+
+    def test_integrity_against_any_published_hash(self, qapp, prefs, demo, catalog):
+        # Windows 10/11: Microsoft publishes one hash per language of the
+        # current release; the file's version may even be unknown ("manual")
+        drives = DriveManager(detect=demo.detect, watch=False)
+        session = DriveSession(catalog, drives, checker=demo.check,
+                               hasher=lambda *a, **k: "DEADBEEF")
+        drives.rescan()
+        settle(qapp)
+        i = 0
+        session.model.update_row(i, status="manual", checksum="", checksumType="sha256",
+                                 checksumAlts=["aa" * 32, "deadbeef"])
+        assert session._can_verify(session.model.row(i))
+        session.verifyIntegrity(i)
+        settle(qapp)
+        assert session.model.row(i)["integrity"] == "ok"
+        session.model.update_row(i, integrity="unknown", checksumAlts=["aa" * 32])
+        session.verifyIntegrity(i)
+        settle(qapp)
+        assert session.model.row(i)["integrity"] == "bad"
+        session.model.update_row(i, status="outdated", integrity="unknown")
+        assert not session._can_verify(session.model.row(i))   # an older release: not comparable
 
     def test_drive_isos_for_profiles(self, qapp, prefs, demo, catalog):
         _, session = make(qapp, demo, catalog)
@@ -601,6 +718,79 @@ class TestAddIsos:
             ("linuxmint_cinnamon", "latest", None), ("ubuntu_desktop", "lts", None), ("zorin_core", "pinned", "17.3")]
         add.closeSelection()
         assert add.selectionItems.rowCount() == 0 and add.editedSelection == {}
+
+    def test_one_card_per_system_desktop_chosen_after_add(self, qapp, prefs, demo, catalog, tmp_path):
+        def latest(cfg):
+            return VersionInfo(version="1.0", download_url="https://example.invalid/%s.iso" % cfg["id"],
+                               filename="%s-1.0.iso" % cfg["id"])
+
+        add, q, *_ = self.build(qapp, demo, catalog, tmp_path, latest=latest)
+        add.category = "linux"
+        rows = {r["distroId"]: r for r in add.catalogModel.rows()}
+        assert "kubuntu" not in rows and "linuxmint_xfce" not in rows and "manjaro_gnome" not in rows
+        ubuntu = rows["ubuntu_desktop"]
+        assert ubuntu["name"] == "Ubuntu"
+        eds = {e["distroId"]: e for e in ubuntu["editions"]}
+        assert {"kubuntu", "xubuntu", "lubuntu"} <= set(eds) and eds["ubuntu_desktop"]["isDefault"]
+        assert eds["kubuntu"]["labelEn"].startswith("KDE Plasma")
+        assert rows["debian"]["editions"] == []                     # a single edition: no choice
+        assert rows["ubuntu_server"]["name"] == "Ubuntu Server"     # another product, its own card
+        # the needs keep the edition they name
+        add.need = "linux"
+        mint = add.suggestions.row(0)
+        assert mint["distroId"] == "linuxmint_cinnamon" and mint["name"] == "Linux Mint"
+        assert [e["distroId"] for e in mint["editions"]] == ["linuxmint_cinnamon", "linuxmint_mate",
+                                                             "linuxmint_xfce"]
+        # the desktop picked in the menu is what gets queued
+        add.add("linuxmint_xfce")
+        settle(qapp)
+        assert q.model.row(0)["distroId"] == "linuxmint_xfce"
+        states = {e["distroId"]: e["addState"] for e in add.suggestions.row(0)["editions"]}
+        assert states["linuxmint_xfce"] in ("queued", "done") and states["linuxmint_mate"] == ""
+        # a search on a desktop finds its system
+        add.query = "kubuntu"
+        assert add.results.row(0)["distroId"] == "ubuntu_desktop"
+        assert add.distroCount < len(catalog.db["distros"])
+
+    def test_each_finished_download_shows_on_the_drive_at_once(self, qapp, prefs, demo, catalog, tmp_path):
+        import threading
+        release = threading.Event()
+
+        def fetch(url, dest, on_progress=None, cancel_event=None, **_kw):
+            if "gparted" in dest:           # the second one waits
+                while not release.is_set():
+                    if cancel_event.is_set():
+                        raise DownloadCancelled("x")
+                    release.wait(0.01)
+            with open(dest, "wb") as f:
+                f.write(b"iso")
+            return dest
+
+        def names():
+            return [r["filename"] for r in session.model.rows()]
+
+        def wait_until(cond, timeout=10.0):
+            # the second download is blocked: settle() would wait for it
+            import time
+            from PySide6.QtCore import QThreadPool
+            end = time.monotonic() + timeout
+            while not cond() and time.monotonic() < end:
+                QThreadPool.globalInstance().waitForDone(20)
+                qapp.processEvents()
+            return cond()
+
+        add, q, session, *_ = self.build(qapp, demo, catalog, tmp_path)
+        q._fetch = fetch
+        add.add("systemrescue")
+        add.add("gparted")
+        assert wait_until(lambda: "systemrescue-12.01-amd64.iso" in names()
+                          and session.model.row(0)["status"] != "checking")
+        names = names()
+        assert "systemrescue-12.01-amd64.iso" in names           # the queue isn't done yet
+        assert q.has_active() and session.summary["isoCount"] == len(names)
+        release.set()
+        settle(qapp, 8)
+        assert any("gparted" in r["filename"] for r in session.model.rows())
 
     def test_manual_distro_opens_the_website(self, qapp, prefs, demo, catalog, tmp_path):
         add, q, *_ = self.build(qapp, demo, catalog, tmp_path)

@@ -105,6 +105,64 @@ Item {
 
             SummaryBanner { Layout.fillWidth: true }
 
+            // the drive was organized by another version of the app
+            Rectangle {
+                id: layoutBanner
+                readonly property var offer: session.layoutOffer
+                visible: (offer.count || 0) + (offer.folders || 0) > 0
+                Layout.fillWidth: true
+                implicitHeight: layoutRow.implicitHeight + 28
+                radius: 16
+                color: Theme.accentsoft
+                border.color: Theme.accentline
+                Accessible.role: Accessible.StatusBar
+                Accessible.name: layoutTitle.text + ". " + layoutText.text
+                RowLayout {
+                    id: layoutRow
+                    anchors.fill: parent
+                    anchors.margins: 14
+                    anchors.leftMargin: 20
+                    anchors.rightMargin: 16
+                    spacing: 14
+                    Icon { name: "folder"; size: 20; color: Theme.accent }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 2
+                        UiText {
+                            id: layoutTitle
+                            Layout.fillWidth: true
+                            wrapMode: Text.WordWrap
+                            font.weight: Font.Bold
+                            text: layoutBanner.offer.keyVersion
+                                  ? qsTr("Clé préparée avec la version %1 de l'appli").arg(layoutBanner.offer.keyVersion)
+                                  : qsTr("Clé pas encore rangée par l'appli")
+                        }
+                        UiText {
+                            id: layoutText
+                            Layout.fillWidth: true
+                            wrapMode: Text.WordWrap
+                            px: 13
+                            color: Theme.muted
+                            text: {
+                                var o = layoutBanner.offer, parts = []
+                                if (o.count === 1) parts.push(qsTr("1 fichier n'est pas rangé comme le fait la version %1.").arg(o.appVersion || ""))
+                                else if (o.count > 1) parts.push(qsTr("%1 fichiers ne sont pas rangés comme le fait la version %2.").arg(o.count).arg(o.appVersion || ""))
+                                if (o.folders === 1) parts.push(qsTr("1 dossier inutile peut être supprimé."))
+                                else if (o.folders > 1) parts.push(qsTr("%1 dossiers inutiles peuvent être supprimés.").arg(o.folders))
+                                parts.push(qsTr("Mets la clé à jour pour l'homogénéiser."))
+                                return parts.join(" ")
+                            }
+                        }
+                    }
+                    AppButton { kind: "ghost"; text: qsTr("Plus tard"); onClicked: session.dismissLayout() }
+                    AppButton {
+                        kind: "primary"
+                        text: qsTr("Mettre à jour la clé")
+                        onClicked: layoutDialog.open()
+                    }
+                }
+            }
+
             SpaceGauge {
                 Layout.fillWidth: true
                 visible: page.s.totalBytes > 0
@@ -174,6 +232,7 @@ Item {
         required property string status
         required property string downloadState
         required property real downloadProgress
+        required property string integrity
         readonly property bool current: index === session.selectedIndex
 
         implicitHeight: 56
@@ -181,6 +240,8 @@ Item {
         focusPolicy: Qt.StrongFocus
         Accessible.role: Accessible.ListItem
         Accessible.name: name + ", " + verLine.text + ", " + pill.Accessible.name
+                         + (integrity === "ok" ? ", " + qsTr("fichier intact")
+                            : integrity === "bad" ? ", " + qsTr("fichier abîmé") : "")
         Accessible.selected: current
         onClicked: session.select(index)
         Keys.onDownPressed: session.select(index + 1)
@@ -201,16 +262,36 @@ Item {
                 Layout.fillWidth: true
                 spacing: 2
                 UiText { Layout.fillWidth: true; text: row.name; font.weight: Font.DemiBold }
-                UiText {
-                    id: verLine
+                RowLayout {
                     Layout.fillWidth: true
-                    px: 12
-                    color: Theme.muted
-                    text: {
-                        var v = row.status === "outdated" && row.latestVersion
-                                ? row.localVersion + " → " + row.latestVersion
-                                : (row.localVersion || "")
-                        return (v ? v + " · " : "") + Fmt.size(row.sizeBytes)
+                    spacing: 6
+                    UiText {
+                        id: verLine
+                        Layout.fillWidth: true
+                        px: 12
+                        color: Theme.muted
+                        elide: Text.ElideRight
+                        text: {
+                            var v = row.status === "outdated" && row.latestVersion
+                                    ? row.localVersion + " → " + row.latestVersion
+                                    : (row.localVersion || "")
+                            return (v ? v + " · " : "") + Fmt.size(row.sizeBytes)
+                        }
+                    }
+                    // integrity, checked by itself in the background
+                    Spinner { visible: row.integrity === "checking"; size: 10 }
+                    Icon {
+                        visible: row.integrity === "ok" || row.integrity === "bad"
+                        name: row.integrity === "ok" ? "shield" : "warning"
+                        size: 13
+                        color: row.integrity === "ok" ? Theme.ok : Theme.danger
+                    }
+                    UiText {
+                        visible: row.integrity === "bad"
+                        px: 12
+                        color: Theme.danger
+                        font.weight: Font.DemiBold
+                        text: qsTr("abîmée")
                     }
                 }
             }
@@ -250,17 +331,18 @@ Item {
                                       : s.isoCount === 0 ? "empty"
                                       : s.downloading > 0 ? "downloading"
                                       : s.outdated > 0 ? "updates"
+                                      : s.corrupt > 0 ? "corrupt"
                                       : s.errors > 0 && s.errors >= s.isoCount - s.unknown - s.manual ? "offline"
                                       : "uptodate"
-        readonly property color fg: kind === "downloading" ? Theme.accent
+        readonly property color fg: kind === "corrupt" ? Theme.danger : kind === "downloading" ? Theme.accent
                                   : kind === "updates" ? Theme.warn : kind === "uptodate" ? Theme.ok
                                   : kind === "offline" ? Theme.danger : Theme.accent
 
         implicitHeight: bannerRow.implicitHeight + 36
         radius: 16
-        color: kind === "updates" ? Theme.warnsoft : kind === "uptodate" ? Theme.oksoft
+        color: kind === "corrupt" ? Theme.dangersoft : kind === "updates" ? Theme.warnsoft : kind === "uptodate" ? Theme.oksoft
              : kind === "offline" ? Theme.dangersoft : kind === "empty" ? Theme.surface : Theme.accentsoft
-        border.color: kind === "updates" ? Theme.warnline : kind === "uptodate" ? Theme.okline
+        border.color: kind === "corrupt" ? Theme.dangerline : kind === "updates" ? Theme.warnline : kind === "uptodate" ? Theme.okline
                     : kind === "offline" ? Theme.dangerline : kind === "empty" ? Theme.border : Theme.accentline
         Accessible.role: Accessible.StatusBar
         Accessible.name: title.text + ". " + detail.text
@@ -273,6 +355,7 @@ Item {
             case "downloading": return qsTr("Mise à jour en cours")
             case "updates": return s.outdated * 2 <= checkable ? qsTr("Ta clé est presque à jour") : qsTr("Ta clé a besoin d'une mise à jour")
             case "offline": return qsTr("Impossible de vérifier les versions")
+            case "corrupt": return s.corrupt === 1 ? qsTr("Une ISO est abîmée") : qsTr("%1 ISO sont abîmées").arg(s.corrupt)
             }
             return qsTr("Tout est à jour")
         }
@@ -287,6 +370,7 @@ Item {
                                             : qsTr("%1 nouvelles versions se téléchargent.").arg(s.downloading)
                 return n + " " + qsTr("Tu peux continuer à utiliser l'appli, ou même la réduire.")
             case "offline": return qsTr("Vérifie ta connexion internet, puis réessaie.")
+            case "corrupt": return qsTr("Son contenu ne correspond pas à l'empreinte publiée : elle risque de ne pas démarrer. Supprime-la et télécharge-la à nouveau.")
             case "updates":
                 var size = (s.updateBytesApprox ? qsTr("environ %1") : "%1").arg(Fmt.size(s.updateBytes))
                 var first = s.outdated === 1 ? qsTr("1 nouvelle version disponible (%1).").arg(size)
@@ -299,6 +383,9 @@ Item {
                                           : qsTr("Les %1 ISO reconnues sont à leur dernière version.").arg(s.upToDate)]
             if (s.manual > 0) parts.push(s.manual === 1 ? qsTr("1 est à vérifier toi-même.") : qsTr("%1 sont à vérifier toi-même.").arg(s.manual))
             if (s.errors > 0) parts.push(s.errors === 1 ? qsTr("1 n'a pas pu être vérifiée.") : qsTr("%1 n'ont pas pu être vérifiées.").arg(s.errors))
+            if (s.intact > 0) parts.push(s.intact === 1 ? qsTr("1 fichier vérifié intact.") : qsTr("%1 fichiers vérifiés intacts.").arg(s.intact))
+            if (s.verifying > 0) parts.push(s.verifying === 1 ? qsTr("Vérification de l'intégrité d'1 fichier en cours.")
+                                                               : qsTr("Vérification de l'intégrité de %1 fichiers en cours.").arg(s.verifying))
             if (s.superseded > 0) parts.push((s.superseded === 1 ? qsTr("1 ancienne version peut être supprimée (%1).")
                                                                  : qsTr("%1 anciennes versions peuvent être supprimées (%2).").arg(s.superseded))
                                              .arg(Fmt.size(s.supersededBytes)))
@@ -323,7 +410,7 @@ Item {
                     color: banner.kind === "empty" ? Theme.muted : banner.fg
                     name: banner.kind === "downloading" ? "download"
                         : banner.kind === "updates" ? "spark" : banner.kind === "uptodate" ? "check"
-                        : banner.kind === "offline" ? "warning" : "usb"
+                        : banner.kind === "offline" || banner.kind === "corrupt" ? "warning" : "usb"
                 }
             }
             ColumnLayout {
@@ -362,4 +449,6 @@ Item {
             }
         }
     }
+
+    LayoutDialog { id: layoutDialog; parent: Overlay.overlay }
 }

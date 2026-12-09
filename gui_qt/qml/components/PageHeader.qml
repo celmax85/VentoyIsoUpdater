@@ -28,7 +28,7 @@ Item {
                 Accessible.name: text
                 Accessible.ignored: false
             }
-            UiText { Layout.fillWidth: true; text: root.subtitle; color: Theme.muted; visible: text !== "" }
+            UiText { Layout.fillWidth: true; text: root.subtitle; color: Theme.muted; visible: text !== ""; wrapMode: Text.WordWrap }
         }
         Row {
             id: actionRow

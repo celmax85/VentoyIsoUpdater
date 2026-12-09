@@ -1,5 +1,57 @@
 {
   "version": "1.1",
+  "families": [
+    {
+      "id": "ubuntu",
+      "name": "Ubuntu",
+      "default": "ubuntu_desktop"
+    },
+    {
+      "id": "fedora",
+      "name": "Fedora",
+      "default": "fedora_workstation"
+    },
+    {
+      "id": "fedora_atomic",
+      "name": "Fedora Atomic",
+      "default": "fedora_silverblue"
+    },
+    {
+      "id": "linuxmint",
+      "name": "Linux Mint",
+      "default": "linuxmint_cinnamon"
+    },
+    {
+      "id": "manjaro",
+      "name": "Manjaro",
+      "default": "manjaro_kde"
+    },
+    {
+      "id": "mxlinux",
+      "name": "MX Linux",
+      "default": "mxlinux_xfce"
+    },
+    {
+      "id": "nixos",
+      "name": "NixOS",
+      "default": "nixos_gnome"
+    },
+    {
+      "id": "garuda",
+      "name": "Garuda Linux",
+      "default": "garuda_dr460nized"
+    },
+    {
+      "id": "solus",
+      "name": "Solus",
+      "default": "solus_budgie"
+    },
+    {
+      "id": "ghostbsd",
+      "name": "GhostBSD",
+      "default": "ghostbsd"
+    }
+  ],
   "distros": [
     {
       "id": "ubuntu_desktop",
@@ -8,7 +60,7 @@
       "filename_patterns": [
         "(?<![a-zA-Z])ubuntu-[\\d.]+-desktop(?:-legacy)?-amd64\\.iso"
       ],
-      "version_regex": "ubuntu-([\\d.]+)-desktop",
+      "version_regex": "ubuntu-(\\d+(?:\\.\\d+)*)-desktop",
       "checker": "ubuntu",
       "checker_variant": "desktop",
       "logo_filename": "ubuntu.png",
@@ -23,7 +75,12 @@
       "needs": [
         "linux"
       ],
-      "approx_size_mb": 6300
+      "approx_size_mb": 6300,
+      "family": "ubuntu",
+      "edition": {
+        "fr": "GNOME (Ubuntu)",
+        "en": "GNOME (Ubuntu)"
+      }
     },
     {
       "id": "ubuntu_server",
@@ -32,7 +89,7 @@
       "filename_patterns": [
         "(?<![a-zA-Z])ubuntu-[\\d.]+-(?:live-)?server-amd64\\.iso"
       ],
-      "version_regex": "ubuntu-([\\d.]+)-(?:live-)?server",
+      "version_regex": "ubuntu-(\\d+(?:\\.\\d+)*)-(?:live-)?server",
       "checker": "ubuntu",
       "checker_variant": "server",
       "logo_filename": "ubuntu.png",
@@ -52,7 +109,7 @@
       "filename_patterns": [
         "(?<![a-zA-Z])ubuntu-[\\d.]+-(?:live-)?server-arm64\\.iso"
       ],
-      "version_regex": "ubuntu-([\\d.]+)-(?:live-)?server",
+      "version_regex": "ubuntu-(\\d+(?:\\.\\d+)*)-(?:live-)?server",
       "checker": "ubuntu",
       "checker_variant": "server",
       "logo_filename": "ubuntu.png",
@@ -73,7 +130,7 @@
       "filename_patterns": [
         "debian-[\\d.]+-amd64-(?:netinst|DVD-1)\\.iso"
       ],
-      "version_regex": "debian-([\\d.]+)-",
+      "version_regex": "debian-(\\d+(?:\\.\\d+)*)-",
       "checker": "debian",
       "checker_variant": null,
       "logo_filename": "debian.png",
@@ -97,7 +154,7 @@
       "filename_patterns": [
         "debian-[\\d.]+-arm64-(?:netinst|DVD-1)\\.iso"
       ],
-      "version_regex": "debian-([\\d.]+)-",
+      "version_regex": "debian-(\\d+(?:\\.\\d+)*)-",
       "checker": "debian",
       "checker_variant": null,
       "logo_filename": "debian.png",
@@ -134,7 +191,12 @@
       "needs": [
         "linux"
       ],
-      "approx_size_mb": 2300
+      "approx_size_mb": 2300,
+      "family": "fedora",
+      "edition": {
+        "fr": "GNOME (Workstation)",
+        "en": "GNOME (Workstation)"
+      }
     },
     {
       "id": "fedora_server",
@@ -164,7 +226,7 @@
       "filename_patterns": [
         "linuxmint-[\\d.]+-cinnamon-64bit\\.iso"
       ],
-      "version_regex": "linuxmint-([\\d.]+)-cinnamon",
+      "version_regex": "linuxmint-(\\d+(?:\\.\\d+)*)-cinnamon",
       "checker": "linuxmint",
       "checker_variant": "cinnamon",
       "logo_filename": "linuxmint.png",
@@ -179,7 +241,12 @@
       "needs": [
         "linux"
       ],
-      "approx_size_mb": 2900
+      "approx_size_mb": 2900,
+      "family": "linuxmint",
+      "edition": {
+        "fr": "Cinnamon",
+        "en": "Cinnamon"
+      }
     },
     {
       "id": "linuxmint_mate",
@@ -188,7 +255,7 @@
       "filename_patterns": [
         "linuxmint-[\\d.]+-mate-64bit\\.iso"
       ],
-      "version_regex": "linuxmint-([\\d.]+)-mate",
+      "version_regex": "linuxmint-(\\d+(?:\\.\\d+)*)-mate",
       "checker": "linuxmint",
       "checker_variant": "mate",
       "logo_filename": "linuxmint.png",
@@ -199,7 +266,12 @@
         "fr": "Linux Mint avec un bureau classique et léger.",
         "en": "Linux Mint with a classic, light desktop."
       },
-      "level": "beginner"
+      "level": "beginner",
+      "family": "linuxmint",
+      "edition": {
+        "fr": "MATE",
+        "en": "MATE"
+      }
     },
     {
       "id": "linuxmint_xfce",
@@ -208,7 +280,7 @@
       "filename_patterns": [
         "linuxmint-[\\d.]+-xfce-64bit\\.iso"
       ],
-      "version_regex": "linuxmint-([\\d.]+)-xfce",
+      "version_regex": "linuxmint-(\\d+(?:\\.\\d+)*)-xfce",
       "checker": "linuxmint",
       "checker_variant": "xfce",
       "logo_filename": "linuxmint.png",
@@ -219,7 +291,12 @@
         "fr": "Linux Mint très léger, idéal pour les vieux PC.",
         "en": "Very light Linux Mint, ideal for old PCs."
       },
-      "level": "beginner"
+      "level": "beginner",
+      "family": "linuxmint",
+      "edition": {
+        "fr": "Xfce",
+        "en": "Xfce"
+      }
     },
     {
       "id": "arch",
@@ -248,7 +325,7 @@
       "filename_patterns": [
         "manjaro-kde-[\\d.]+-[\\d.]+-x86_64\\.iso"
       ],
-      "version_regex": "manjaro-kde-([\\d.]+)-",
+      "version_regex": "manjaro-kde-(\\d+(?:\\.\\d+)*)-",
       "checker": "manjaro",
       "checker_variant": "kde",
       "logo_filename": "manjaro.png",
@@ -259,7 +336,12 @@
         "fr": "Basé sur Arch mais simple à installer, bureau Plasma.",
         "en": "Based on Arch but easy to install, Plasma desktop."
       },
-      "level": "intermediate"
+      "level": "intermediate",
+      "family": "manjaro",
+      "edition": {
+        "fr": "KDE Plasma",
+        "en": "KDE Plasma"
+      }
     },
     {
       "id": "manjaro_gnome",
@@ -268,7 +350,7 @@
       "filename_patterns": [
         "manjaro-gnome-[\\d.]+-[\\d.]+-x86_64\\.iso"
       ],
-      "version_regex": "manjaro-gnome-([\\d.]+)-",
+      "version_regex": "manjaro-gnome-(\\d+(?:\\.\\d+)*)-",
       "checker": "manjaro",
       "checker_variant": "gnome",
       "logo_filename": "manjaro.png",
@@ -279,7 +361,12 @@
         "fr": "Basé sur Arch mais simple à installer, bureau GNOME.",
         "en": "Based on Arch but easy to install, GNOME desktop."
       },
-      "level": "intermediate"
+      "level": "intermediate",
+      "family": "manjaro",
+      "edition": {
+        "fr": "GNOME",
+        "en": "GNOME"
+      }
     },
     {
       "id": "manjaro_xfce",
@@ -288,7 +375,7 @@
       "filename_patterns": [
         "manjaro-xfce-[\\d.]+-[\\d.]+-x86_64\\.iso"
       ],
-      "version_regex": "manjaro-xfce-([\\d.]+)-",
+      "version_regex": "manjaro-xfce-(\\d+(?:\\.\\d+)*)-",
       "checker": "manjaro",
       "checker_variant": "xfce",
       "logo_filename": "manjaro.png",
@@ -299,7 +386,12 @@
         "fr": "Manjaro léger, bureau Xfce.",
         "en": "Light Manjaro, Xfce desktop."
       },
-      "level": "intermediate"
+      "level": "intermediate",
+      "family": "manjaro",
+      "edition": {
+        "fr": "Xfce",
+        "en": "Xfce"
+      }
     },
     {
       "id": "endeavouros",
@@ -328,7 +420,7 @@
       "filename_patterns": [
         "openSUSE-Leap-[\\d.]+-DVD-x86_64[^.]*\\.iso"
       ],
-      "version_regex": "openSUSE-Leap-([\\d.]+)-",
+      "version_regex": "openSUSE-Leap-(\\d+(?:\\.\\d+)*)-",
       "checker": "opensuse",
       "checker_variant": "leap",
       "logo_filename": "opensuse.png",
@@ -389,7 +481,7 @@
       "filename_patterns": [
         "pop-os_[\\d.]+_amd64_intel_\\d+\\.iso"
       ],
-      "version_regex": "pop-os_([\\d.]+)_amd64",
+      "version_regex": "pop-os_(\\d+(?:\\.\\d+)*)_amd64",
       "checker": "popos",
       "checker_variant": "intel",
       "logo_filename": "popos.png",
@@ -413,7 +505,7 @@
       "filename_patterns": [
         "pop-os_[\\d.]+_amd64_nvidia_\\d+\\.iso"
       ],
-      "version_regex": "pop-os_([\\d.]+)_amd64",
+      "version_regex": "pop-os_(\\d+(?:\\.\\d+)*)_amd64",
       "checker": "popos",
       "checker_variant": "nvidia",
       "logo_filename": "popos.png",
@@ -434,7 +526,7 @@
       "filename_patterns": [
         "elementaryos-[\\d.]+-stable-amd64\\.\\d+\\.iso"
       ],
-      "version_regex": "elementaryos-([\\d.]+)-stable",
+      "version_regex": "elementaryos-(\\d+(?:\\.\\d+)*)-stable",
       "checker": "elementary",
       "logo_filename": "elementary.png",
       "logo_url": "https://raw.githubusercontent.com/lutgaru/linux-distro-logos/master/elementary.png",
@@ -453,7 +545,7 @@
       "filename_patterns": [
         "Zorin-OS-[\\d.]+-Core-64-bit(?:-r\\d+)?\\.iso"
       ],
-      "version_regex": "Zorin-OS-([\\d.]+)-",
+      "version_regex": "Zorin-OS-(\\d+(?:\\.\\d+)*)-",
       "checker": "zorin",
       "checker_variant": "core",
       "logo_filename": "Zorin.png",
@@ -477,7 +569,7 @@
       "filename_patterns": [
         "Zorin-OS-[\\d.]+-Education-64-bit(?:-r\\d+)?\\.iso"
       ],
-      "version_regex": "Zorin-OS-([\\d.]+)-",
+      "version_regex": "Zorin-OS-(\\d+(?:\\.\\d+)*)-",
       "checker": "zorin",
       "checker_variant": "education",
       "logo_filename": "Zorin.png",
@@ -497,18 +589,23 @@
       "filename_patterns": [
         "MX-[\\d.]+_x86_64\\.iso"
       ],
-      "version_regex": "MX-([\\d.]+)_x86_64",
+      "version_regex": "MX-(\\d+(?:\\.\\d+)*)_x86_64",
       "checker": "mxlinux",
       "checker_variant": "xfce",
       "logo_filename": "mxlinux.png",
-      "logo_url": "https://mxlinux.org/wp-content/uploads/sites/2/2020/01/mxlinux-logo.png",
+      "logo_url": "https://github.com/MX-Linux.png?size=128",
       "homepage": "https://mxlinux.org/download-links/",
       "grub_class": "mxlinux",
       "summary": {
         "fr": "Léger et fiable, avec beaucoup d'outils pratiques.",
         "en": "Light and reliable, with many handy tools."
       },
-      "level": "beginner"
+      "level": "beginner",
+      "family": "mxlinux",
+      "edition": {
+        "fr": "Xfce",
+        "en": "Xfce"
+      }
     },
     {
       "id": "mxlinux_kde",
@@ -517,18 +614,23 @@
       "filename_patterns": [
         "MX-[\\d.]+_KDE_x86_64\\.iso"
       ],
-      "version_regex": "MX-([\\d.]+)_KDE",
+      "version_regex": "MX-(\\d+(?:\\.\\d+)*)_KDE",
       "checker": "mxlinux",
       "checker_variant": "kde",
       "logo_filename": "mxlinux.png",
-      "logo_url": "https://mxlinux.org/wp-content/uploads/sites/2/2020/01/mxlinux-logo.png",
+      "logo_url": "https://github.com/MX-Linux.png?size=128",
       "homepage": "https://mxlinux.org/download-links/",
       "grub_class": "mxlinux",
       "summary": {
         "fr": "MX Linux avec le bureau Plasma.",
         "en": "MX Linux with the Plasma desktop."
       },
-      "level": "beginner"
+      "level": "beginner",
+      "family": "mxlinux",
+      "edition": {
+        "fr": "KDE Plasma",
+        "en": "KDE Plasma"
+      }
     },
     {
       "id": "kali",
@@ -537,7 +639,7 @@
       "filename_patterns": [
         "kali-linux-[\\d.]+-(?:installer|live)-amd64\\.iso"
       ],
-      "version_regex": "kali-linux-([\\d.]+)-",
+      "version_regex": "kali-linux-(\\d+(?:\\.\\d+)*)-",
       "checker": "kali",
       "checker_variant": null,
       "logo_filename": "kali.png",
@@ -561,7 +663,7 @@
       "filename_patterns": [
         "kali-linux-[\\d.]+-(?:installer|live)-arm64\\.iso"
       ],
-      "version_regex": "kali-linux-([\\d.]+)-",
+      "version_regex": "kali-linux-(\\d+(?:\\.\\d+)*)-",
       "checker": "kali",
       "checker_variant": null,
       "logo_filename": "kali.png",
@@ -582,7 +684,7 @@
       "filename_patterns": [
         "tails-(?:amd64-)?[\\d.]+\\.(?:iso|img)"
       ],
-      "version_regex": "tails(?:-amd64)?-([\\d.]+)",
+      "version_regex": "tails(?:-amd64)?-(\\d+(?:\\.\\d+)*)",
       "checker": "tails",
       "checker_variant": null,
       "logo_filename": "tails.png",
@@ -611,14 +713,19 @@
       "checker": "nixos",
       "checker_variant": "gnome",
       "logo_filename": "nixos.png",
-      "logo_url": "https://nixos.org/logo/nixos-logo-only-hires.png",
+      "logo_url": "https://github.com/NixOS.png?size=128",
       "homepage": "https://nixos.org/download",
       "grub_class": "nixos",
       "summary": {
         "fr": "Tout le système décrit dans un fichier, retour arrière facile.",
         "en": "The whole system described in one file, easy rollback."
       },
-      "level": "advanced"
+      "level": "advanced",
+      "family": "nixos",
+      "edition": {
+        "fr": "GNOME",
+        "en": "GNOME"
+      }
     },
     {
       "id": "nixos_minimal",
@@ -627,18 +734,23 @@
       "filename_patterns": [
         "nixos-minimal-[\\d.]+-x86_64-linux\\.iso"
       ],
-      "version_regex": "nixos-minimal-([\\d.]+)",
+      "version_regex": "nixos-minimal-(\\d+(?:\\.\\d+)*)",
       "checker": "nixos",
       "checker_variant": "minimal",
       "logo_filename": "nixos.png",
-      "logo_url": "https://nixos.org/logo/nixos-logo-only-hires.png",
+      "logo_url": "https://github.com/NixOS.png?size=128",
       "homepage": "https://nixos.org/download",
       "grub_class": "nixos",
       "summary": {
         "fr": "NixOS sans bureau, à configurer soi-même.",
         "en": "NixOS without a desktop, to configure yourself."
       },
-      "level": "advanced"
+      "level": "advanced",
+      "family": "nixos",
+      "edition": {
+        "fr": "Sans bureau (minimal)",
+        "en": "No desktop (minimal)"
+      }
     },
     {
       "id": "rocky",
@@ -647,7 +759,7 @@
       "filename_patterns": [
         "Rocky-[\\d.]+-x86_64-(?:dvd|minimal|boot)\\.iso"
       ],
-      "version_regex": "Rocky-([\\d.]+)-",
+      "version_regex": "Rocky-(\\d+(?:\\.\\d+)*)-",
       "checker": "rocky",
       "checker_variant": null,
       "logo_filename": "rocky.png",
@@ -667,7 +779,7 @@
       "filename_patterns": [
         "Rocky-[\\d.]+-aarch64-(?:dvd|minimal|boot)\\.iso"
       ],
-      "version_regex": "Rocky-([\\d.]+)-",
+      "version_regex": "Rocky-(\\d+(?:\\.\\d+)*)-",
       "checker": "rocky",
       "checker_variant": null,
       "logo_filename": "rocky.png",
@@ -688,7 +800,7 @@
       "filename_patterns": [
         "AlmaLinux-[\\d.]+-x86_64-(?:dvd|minimal|boot)\\.iso"
       ],
-      "version_regex": "AlmaLinux-([\\d.]+)-",
+      "version_regex": "AlmaLinux-(\\d+(?:\\.\\d+)*)-",
       "checker": "almalinux",
       "checker_variant": null,
       "logo_filename": "almalinux.png",
@@ -712,7 +824,7 @@
       "filename_patterns": [
         "AlmaLinux-[\\d.]+-aarch64-(?:dvd|minimal|boot)\\.iso"
       ],
-      "version_regex": "AlmaLinux-([\\d.]+)-",
+      "version_regex": "AlmaLinux-(\\d+(?:\\.\\d+)*)-",
       "checker": "almalinux",
       "checker_variant": null,
       "logo_filename": "almalinux.png",
@@ -744,7 +856,12 @@
         "fr": "Basé sur Arch, très visuel et rapide.",
         "en": "Arch-based, very visual and fast."
       },
-      "level": "intermediate"
+      "level": "intermediate",
+      "family": "garuda",
+      "edition": {
+        "fr": "KDE Plasma Dr460nized",
+        "en": "KDE Plasma Dr460nized"
+      }
     },
     {
       "id": "garuda_kde",
@@ -764,7 +881,12 @@
         "fr": "Garuda avec un Plasma plus sobre.",
         "en": "Garuda with a plainer Plasma."
       },
-      "level": "intermediate"
+      "level": "intermediate",
+      "family": "garuda",
+      "edition": {
+        "fr": "KDE Plasma Lite",
+        "en": "KDE Plasma Lite"
+      }
     },
     {
       "id": "garuda_dr460nized_gaming",
@@ -784,7 +906,12 @@
         "fr": "Garuda livré avec les outils pour jouer.",
         "en": "Garuda shipped with gaming tools."
       },
-      "level": "intermediate"
+      "level": "intermediate",
+      "family": "garuda",
+      "edition": {
+        "fr": "KDE Plasma Dr460nized Gaming",
+        "en": "KDE Plasma Dr460nized Gaming"
+      }
     },
     {
       "id": "garuda_gnome",
@@ -804,7 +931,12 @@
         "fr": "Garuda avec le bureau GNOME.",
         "en": "Garuda with the GNOME desktop."
       },
-      "level": "intermediate"
+      "level": "intermediate",
+      "family": "garuda",
+      "edition": {
+        "fr": "GNOME",
+        "en": "GNOME"
+      }
     },
     {
       "id": "garuda_cinnamon",
@@ -824,7 +956,12 @@
         "fr": "Garuda avec le bureau Cinnamon.",
         "en": "Garuda with the Cinnamon desktop."
       },
-      "level": "intermediate"
+      "level": "intermediate",
+      "family": "garuda",
+      "edition": {
+        "fr": "Cinnamon",
+        "en": "Cinnamon"
+      }
     },
     {
       "id": "garuda_xfce",
@@ -844,7 +981,12 @@
         "fr": "Garuda léger, bureau Xfce.",
         "en": "Light Garuda, Xfce desktop."
       },
-      "level": "intermediate"
+      "level": "intermediate",
+      "family": "garuda",
+      "edition": {
+        "fr": "Xfce",
+        "en": "Xfce"
+      }
     },
     {
       "id": "garuda_hyprland",
@@ -864,7 +1006,12 @@
         "fr": "Garuda avec un gestionnaire de fenêtres en mosaïque animé.",
         "en": "Garuda with an animated tiling window manager."
       },
-      "level": "advanced"
+      "level": "advanced",
+      "family": "garuda",
+      "edition": {
+        "fr": "Hyprland",
+        "en": "Hyprland"
+      }
     },
     {
       "id": "garuda_sway",
@@ -884,7 +1031,12 @@
         "fr": "Garuda avec le gestionnaire en mosaïque Sway.",
         "en": "Garuda with the Sway tiling manager."
       },
-      "level": "advanced"
+      "level": "advanced",
+      "family": "garuda",
+      "edition": {
+        "fr": "Sway",
+        "en": "Sway"
+      }
     },
     {
       "id": "garuda_i3",
@@ -904,7 +1056,12 @@
         "fr": "Garuda avec le gestionnaire en mosaïque i3.",
         "en": "Garuda with the i3 tiling manager."
       },
-      "level": "advanced"
+      "level": "advanced",
+      "family": "garuda",
+      "edition": {
+        "fr": "i3",
+        "en": "i3"
+      }
     },
     {
       "id": "garuda_mokka",
@@ -924,7 +1081,12 @@
         "fr": "Garuda minimaliste au clavier.",
         "en": "Minimal, keyboard-driven Garuda."
       },
-      "level": "advanced"
+      "level": "advanced",
+      "family": "garuda",
+      "edition": {
+        "fr": "Mokka",
+        "en": "Mokka"
+      }
     },
     {
       "id": "freebsd",
@@ -974,7 +1136,7 @@
       "filename_patterns": [
         "^bazzite-(?!gnome|deck)[^.]+\\.iso"
       ],
-      "version_regex": "bazzite.*?-([\\d.]+)",
+      "version_regex": "bazzite.*?-(\\d+(?:\\.\\d+)*)",
       "checker": "bazzite",
       "checker_variant": null,
       "logo_filename": "bazzite.png",
@@ -998,7 +1160,7 @@
       "filename_patterns": [
         "bazzite-deck-[^.]+\\.iso"
       ],
-      "version_regex": "bazzite-deck.*?-([\\d.]+)",
+      "version_regex": "bazzite-deck.*?-(\\d+(?:\\.\\d+)*)",
       "checker": "bazzite",
       "checker_variant": "deck",
       "logo_filename": "bazzite.png",
@@ -1018,7 +1180,7 @@
       "filename_patterns": [
         "Nobara-[\\d.]+[^.]*\\.iso"
       ],
-      "version_regex": "Nobara-([\\d.]+)",
+      "version_regex": "Nobara-(\\d+(?:\\.\\d+)*)",
       "checker": "nobara",
       "checker_variant": null,
       "logo_filename": "nobara.png",
@@ -1042,7 +1204,7 @@
       "filename_patterns": [
         "chimeraos-[\\d.]+-[^.]+\\.iso"
       ],
-      "version_regex": "chimeraos-([\\d.]+)",
+      "version_regex": "chimeraos-(\\d+(?:\\.\\d+)*)",
       "checker": "chimeraos",
       "checker_variant": null,
       "logo_filename": "chimeraos.png",
@@ -1062,7 +1224,7 @@
       "filename_patterns": [
         "batocera-x86_64-[\\d.]+-[^.]+\\.img\\.gz"
       ],
-      "version_regex": "batocera[_-](?:x86_64[_-])?([\\d.]+)",
+      "version_regex": "batocera[_-](?:x86_64[_-])?(\\d+(?:\\.\\d+)*)",
       "checker": "batocera",
       "checker_variant": null,
       "logo_filename": "batocera.png",
@@ -1156,7 +1318,7 @@
       "filename_patterns": [
         "OPNsense-[\\d.]+-(?:dvd|vga)-amd64\\.iso(?:\\.bz2)?"
       ],
-      "version_regex": "OPNsense-([\\d.]+)-",
+      "version_regex": "OPNsense-(\\d+(?:\\.\\d+)*)-",
       "checker": "opnsense",
       "checker_variant": "dvd",
       "logo_filename": "opnsense.png",
@@ -1177,7 +1339,7 @@
         "[Ww]in(?:dows)?[-_]?10.*\\.iso",
         "Win10_.*\\.iso"
       ],
-      "version_regex": null,
+      "version_regex": "(\\d{2}[Hh]\\d)",
       "checker": "windows",
       "checker_variant": "10",
       "logo_filename": "windows.png",
@@ -1198,7 +1360,7 @@
         "[Ww]in(?:dows)?[-_]?11.*\\.iso",
         "Win11_.*\\.iso"
       ],
-      "version_regex": null,
+      "version_regex": "(\\d{2}[Hh]\\d)",
       "checker": "windows",
       "checker_variant": "11",
       "logo_filename": "windows.png",
@@ -1220,60 +1382,67 @@
       "name": "Windows Server 2025",
       "category": "server",
       "filename_patterns": [
-        "[Ww]indows[._-]?[Ss]erver[._-]?2025.*\\.iso"
+        "[Ww]indows[._-]?[Ss]erver[._-]?2025.*\\.iso",
+        "^26100\\.\\d+\\..*SERVER_EVAL.*\\.iso"
       ],
       "version_regex": null,
       "checker": "windows",
       "checker_variant": "server2025",
       "logo_filename": "windows.png",
       "logo_url": "local:windows.png",
-      "homepage": "https://www.microsoft.com/en-us/evalcenter/evaluate-windows-server-2025",
+      "homepage": "https://www.microsoft.com/en-us/evalcenter/download-windows-server-2025",
       "grub_class": "windows",
       "summary": {
-        "fr": "Serveur Windows, version d'évaluation de Microsoft.",
-        "en": "Windows server, Microsoft evaluation version."
+        "fr": "Windows Server 2025, version d'évaluation de 180 jours, téléchargée chez Microsoft.",
+        "en": "Windows Server 2025, 180-day evaluation, downloaded from Microsoft."
       },
-      "level": "advanced"
+      "level": "advanced",
+      "approx_size_mb": 7800
     },
     {
       "id": "windows_server_2022",
       "name": "Windows Server 2022",
       "category": "server",
       "filename_patterns": [
-        "[Ww]indows[._-]?[Ss]erver[._-]?2022.*\\.iso"
+        "[Ww]indows[._-]?[Ss]erver[._-]?2022.*\\.iso",
+        "^20348\\.\\d+\\..*SERVER_EVAL.*\\.iso",
+        "^SERVER_EVAL_x64FRE_[a-z]{2}-[a-z]{2}(?:_\\d+)?\\.iso"
       ],
       "version_regex": null,
       "checker": "windows",
       "checker_variant": "server2022",
       "logo_filename": "windows.png",
       "logo_url": "local:windows.png",
-      "homepage": "https://www.microsoft.com/en-us/evalcenter/evaluate-windows-server-2022",
+      "homepage": "https://www.microsoft.com/en-us/evalcenter/download-windows-server-2022",
       "grub_class": "windows",
       "summary": {
-        "fr": "Serveur Windows 2022, version d'évaluation.",
-        "en": "Windows Server 2022, evaluation version."
+        "fr": "Windows Server 2022, version d'évaluation de 180 jours, téléchargée chez Microsoft.",
+        "en": "Windows Server 2022, 180-day evaluation, downloaded from Microsoft."
       },
-      "level": "advanced"
+      "level": "advanced",
+      "approx_size_mb": 4830
     },
     {
       "id": "windows_server_2019",
       "name": "Windows Server 2019",
       "category": "server",
       "filename_patterns": [
-        "[Ww]indows[._-]?[Ss]erver[._-]?2019.*\\.iso"
+        "[Ww]indows[._-]?[Ss]erver[._-]?2019.*\\.iso",
+        "^17763\\.\\d+\\..*SERVER_EVAL.*\\.iso"
       ],
       "version_regex": null,
       "checker": "windows",
       "checker_variant": "server2019",
       "logo_filename": "windows.png",
       "logo_url": "local:windows.png",
-      "homepage": "https://www.microsoft.com/en-us/evalcenter/evaluate-windows-server-2019",
+      "homepage": "https://www.microsoft.com/en-us/evalcenter/download-windows-server-2019",
       "grub_class": "windows",
       "summary": {
-        "fr": "Serveur Windows 2019, version d'évaluation.",
-        "en": "Windows Server 2019, evaluation version."
+        "fr": "Windows Server 2019, version d'évaluation de 180 jours, téléchargée chez Microsoft.",
+        "en": "Windows Server 2019, 180-day evaluation, downloaded from Microsoft."
       },
-      "level": "advanced"
+      "level": "advanced",
+      "approx_size_mb": 5420
     },
     {
       "id": "kubuntu",
@@ -1282,7 +1451,7 @@
       "filename_patterns": [
         "kubuntu-[\\d.]+-desktop-amd64\\.iso"
       ],
-      "version_regex": "kubuntu-([\\d.]+)-",
+      "version_regex": "kubuntu-(\\d+(?:\\.\\d+)*)-",
       "checker": "ubuntu_flavors",
       "checker_variant": "kubuntu",
       "logo_filename": "kubuntu.png",
@@ -1293,7 +1462,12 @@
         "fr": "Ubuntu avec le bureau Plasma, très personnalisable.",
         "en": "Ubuntu with the Plasma desktop, very customisable."
       },
-      "level": "beginner"
+      "level": "beginner",
+      "family": "ubuntu",
+      "edition": {
+        "fr": "KDE Plasma (Kubuntu)",
+        "en": "KDE Plasma (Kubuntu)"
+      }
     },
     {
       "id": "xubuntu",
@@ -1302,7 +1476,7 @@
       "filename_patterns": [
         "xubuntu-[\\d.]+-desktop-amd64\\.iso"
       ],
-      "version_regex": "xubuntu-([\\d.]+)-",
+      "version_regex": "xubuntu-(\\d+(?:\\.\\d+)*)-",
       "checker": "ubuntu_flavors",
       "checker_variant": "xubuntu",
       "logo_filename": "xubuntu.png",
@@ -1313,7 +1487,12 @@
         "fr": "Ubuntu léger, bureau Xfce.",
         "en": "Light Ubuntu, Xfce desktop."
       },
-      "level": "beginner"
+      "level": "beginner",
+      "family": "ubuntu",
+      "edition": {
+        "fr": "Xfce (Xubuntu)",
+        "en": "Xfce (Xubuntu)"
+      }
     },
     {
       "id": "lubuntu",
@@ -1322,7 +1501,7 @@
       "filename_patterns": [
         "lubuntu-[\\d.]+-desktop-amd64\\.iso"
       ],
-      "version_regex": "lubuntu-([\\d.]+)-",
+      "version_regex": "lubuntu-(\\d+(?:\\.\\d+)*)-",
       "checker": "ubuntu_flavors",
       "checker_variant": "lubuntu",
       "logo_filename": "lubuntu.png",
@@ -1333,7 +1512,12 @@
         "fr": "Ubuntu très léger pour les vieux PC.",
         "en": "Very light Ubuntu for old PCs."
       },
-      "level": "beginner"
+      "level": "beginner",
+      "family": "ubuntu",
+      "edition": {
+        "fr": "LXQt (Lubuntu)",
+        "en": "LXQt (Lubuntu)"
+      }
     },
     {
       "id": "ubuntu_mate",
@@ -1342,18 +1526,23 @@
       "filename_patterns": [
         "ubuntu-mate-[\\d.]+-desktop-amd64\\.iso"
       ],
-      "version_regex": "ubuntu-mate-([\\d.]+)-",
+      "version_regex": "ubuntu-mate-(\\d+(?:\\.\\d+)*)-",
       "checker": "ubuntu_flavors",
       "checker_variant": "ubuntu-mate",
       "logo_filename": "ubuntu-mate.png",
-      "logo_url": "local:ubuntu.png",
+      "logo_url": "https://github.com/ubuntu-mate.png?size=128",
       "homepage": "https://ubuntu-mate.org/download/",
       "grub_class": "ubuntu-mate",
       "summary": {
         "fr": "Ubuntu avec un bureau classique et simple.",
         "en": "Ubuntu with a classic, simple desktop."
       },
-      "level": "beginner"
+      "level": "beginner",
+      "family": "ubuntu",
+      "edition": {
+        "fr": "MATE (Ubuntu MATE)",
+        "en": "MATE (Ubuntu MATE)"
+      }
     },
     {
       "id": "ubuntu_budgie",
@@ -1362,18 +1551,23 @@
       "filename_patterns": [
         "ubuntu-budgie-[\\d.]+-desktop-amd64\\.iso"
       ],
-      "version_regex": "ubuntu-budgie-([\\d.]+)-",
+      "version_regex": "ubuntu-budgie-(\\d+(?:\\.\\d+)*)-",
       "checker": "ubuntu_flavors",
       "checker_variant": "ubuntu-budgie",
       "logo_filename": "ubuntu-budgie.png",
-      "logo_url": "local:ubuntu.png",
+      "logo_url": "https://github.com/UbuntuBudgie.png?size=128",
       "homepage": "https://ubuntubudgie.org/downloads/",
       "grub_class": "ubuntu-budgie",
       "summary": {
         "fr": "Ubuntu avec le bureau Budgie, élégant et simple.",
         "en": "Ubuntu with the Budgie desktop, elegant and simple."
       },
-      "level": "beginner"
+      "level": "beginner",
+      "family": "ubuntu",
+      "edition": {
+        "fr": "Budgie (Ubuntu Budgie)",
+        "en": "Budgie (Ubuntu Budgie)"
+      }
     },
     {
       "id": "ubuntu_studio",
@@ -1382,7 +1576,7 @@
       "filename_patterns": [
         "ubuntustudio-[\\d.]+-dvd-amd64\\.iso"
       ],
-      "version_regex": "ubuntustudio-([\\d.]+)-",
+      "version_regex": "ubuntustudio-(\\d+(?:\\.\\d+)*)-",
       "checker": "ubuntu_flavors",
       "checker_variant": "ubuntustudio",
       "logo_filename": "ubuntustudio.png",
@@ -1393,7 +1587,12 @@
         "fr": "Ubuntu pour la création : son, vidéo, graphisme.",
         "en": "Ubuntu for creators: audio, video, graphics."
       },
-      "level": "intermediate"
+      "level": "intermediate",
+      "family": "ubuntu",
+      "edition": {
+        "fr": "KDE Plasma, création (Ubuntu Studio)",
+        "en": "KDE Plasma, creative (Ubuntu Studio)"
+      }
     },
     {
       "id": "fedora_silverblue",
@@ -1413,7 +1612,12 @@
         "fr": "Fedora dont le système ne se casse pas : mises à jour atomiques.",
         "en": "An unbreakable Fedora: atomic updates."
       },
-      "level": "intermediate"
+      "level": "intermediate",
+      "family": "fedora_atomic",
+      "edition": {
+        "fr": "GNOME (Silverblue)",
+        "en": "GNOME (Silverblue)"
+      }
     },
     {
       "id": "fedora_kinoite",
@@ -1433,7 +1637,12 @@
         "fr": "Fedora atomique avec le bureau Plasma.",
         "en": "Atomic Fedora with the Plasma desktop."
       },
-      "level": "intermediate"
+      "level": "intermediate",
+      "family": "fedora_atomic",
+      "edition": {
+        "fr": "KDE Plasma (Kinoite)",
+        "en": "KDE Plasma (Kinoite)"
+      }
     },
     {
       "id": "fedora_kde",
@@ -1456,7 +1665,12 @@
         "fr": "Fedora avec le bureau Plasma.",
         "en": "Fedora with the Plasma desktop."
       },
-      "level": "intermediate"
+      "level": "intermediate",
+      "family": "fedora",
+      "edition": {
+        "fr": "KDE Plasma",
+        "en": "KDE Plasma"
+      }
     },
     {
       "id": "fedora_xfce",
@@ -1477,7 +1691,12 @@
         "fr": "Fedora léger, bureau Xfce.",
         "en": "Light Fedora, Xfce desktop."
       },
-      "level": "intermediate"
+      "level": "intermediate",
+      "family": "fedora",
+      "edition": {
+        "fr": "Xfce",
+        "en": "Xfce"
+      }
     },
     {
       "id": "fedora_cinnamon",
@@ -1498,7 +1717,12 @@
         "fr": "Fedora avec le bureau Cinnamon.",
         "en": "Fedora with the Cinnamon desktop."
       },
-      "level": "intermediate"
+      "level": "intermediate",
+      "family": "fedora",
+      "edition": {
+        "fr": "Cinnamon",
+        "en": "Cinnamon"
+      }
     },
     {
       "id": "fedora_mate",
@@ -1519,7 +1743,12 @@
         "fr": "Fedora avec un bureau classique MATE.",
         "en": "Fedora with a classic MATE desktop."
       },
-      "level": "intermediate"
+      "level": "intermediate",
+      "family": "fedora",
+      "edition": {
+        "fr": "MATE",
+        "en": "MATE"
+      }
     },
     {
       "id": "fedora_lxqt",
@@ -1540,7 +1769,12 @@
         "fr": "Fedora très léger, bureau LXQt.",
         "en": "Very light Fedora, LXQt desktop."
       },
-      "level": "intermediate"
+      "level": "intermediate",
+      "family": "fedora",
+      "edition": {
+        "fr": "LXQt",
+        "en": "LXQt"
+      }
     },
     {
       "id": "kde_neon",
@@ -1554,7 +1788,7 @@
       "checker": "kde_neon",
       "checker_variant": null,
       "logo_filename": "kde_neon.png",
-      "logo_url": "https://neon.kde.org/images/logo.png",
+      "logo_url": "https://github.com/KDE.png?size=128",
       "homepage": "https://neon.kde.org/download",
       "grub_class": "kde_neon",
       "summary": {
@@ -1616,11 +1850,11 @@
       "filename_patterns": [
         "linux-lite-[\\d.]+-64bit\\.iso"
       ],
-      "version_regex": "linux-lite-([\\d.]+)-",
+      "version_regex": "linux-lite-(\\d+(?:\\.\\d+)*)-",
       "checker": "linux_lite",
       "checker_variant": null,
       "logo_filename": "linux_lite.png",
-      "logo_url": "https://www.linuxliteos.com/images/logo.png",
+      "logo_url": "https://github.com/linuxlite.png?size=128",
       "homepage": "https://www.linuxliteos.com/download.html",
       "grub_class": "linux_lite",
       "summary": {
@@ -1659,7 +1893,7 @@
         "lmde-[\\d.]+-cinnamon-64bit\\.iso",
         "LMDE-\\d+-cinnamon-64bit\\.iso"
       ],
-      "version_regex": "(?:lmde|LMDE)-([\\d.]+)",
+      "version_regex": "(?:lmde|LMDE)-(\\d+(?:\\.\\d+)*)",
       "checker": "lmde",
       "checker_variant": null,
       "logo_filename": "linuxmint.png",
@@ -1691,7 +1925,12 @@
         "fr": "Système indépendant, pensé pour le bureau.",
         "en": "An independent system, made for the desktop."
       },
-      "level": "intermediate"
+      "level": "intermediate",
+      "family": "solus",
+      "edition": {
+        "fr": "Budgie",
+        "en": "Budgie"
+      }
     },
     {
       "id": "solus_plasma",
@@ -1712,7 +1951,12 @@
         "fr": "Solus avec le bureau Plasma.",
         "en": "Solus with the Plasma desktop."
       },
-      "level": "intermediate"
+      "level": "intermediate",
+      "family": "solus",
+      "edition": {
+        "fr": "KDE Plasma",
+        "en": "KDE Plasma"
+      }
     },
     {
       "id": "antix",
@@ -1721,7 +1965,7 @@
       "filename_patterns": [
         "antiX-[\\d.]+[^.]*amd64\\.iso"
       ],
-      "version_regex": "antiX-([\\d.]+)",
+      "version_regex": "antiX-(\\d+(?:\\.\\d+)*)",
       "checker": "antix",
       "checker_variant": null,
       "logo_filename": "antix.png",
@@ -1741,7 +1985,7 @@
       "filename_patterns": [
         "sparkylinux-[\\d.]+-x86_64-[a-z]+\\.iso"
       ],
-      "version_regex": "sparkylinux-([\\d.]+)-",
+      "version_regex": "sparkylinux-(\\d+(?:\\.\\d+)*)-",
       "checker": "sparkylinux",
       "checker_variant": null,
       "logo_filename": "sparkylinux.png",
@@ -1762,11 +2006,11 @@
         "q4os-[\\d.]+-x86_64[^.]*\\.iso",
         "q4os-[\\d.]+-x64(?:-\\w+)?\\.r\\d+\\.iso"
       ],
-      "version_regex": "q4os-([\\d.]+)-",
+      "version_regex": "q4os-(\\d+(?:\\.\\d+)*)-",
       "checker": "q4os",
       "checker_variant": null,
       "logo_filename": "q4os.png",
-      "logo_url": "https://q4os.org/img/Q4OS-icon.png",
+      "logo_url": "https://sourceforge.net/p/q4os/icon",
       "homepage": "https://q4os.org/downloads1.html",
       "grub_class": "q4os",
       "summary": {
@@ -1783,7 +2027,7 @@
         "Mageia-[\\d.]+-x86_64-DVD\\.iso",
         "Mageia-[\\d.]+-Live-(?:GNOME|Plasma|Xfce)-x86_64\\.iso"
       ],
-      "version_regex": "Mageia-([\\d.]+)-",
+      "version_regex": "Mageia-(\\d+(?:\\.\\d+)*)-",
       "checker": "mageia",
       "checker_variant": null,
       "logo_filename": "mageia.png",
@@ -1804,7 +2048,7 @@
         "pclinuxos-[a-z]+-[\\d]+-x86_64\\.iso",
         "pclinuxos[^.]*\\.iso"
       ],
-      "version_regex": "pclinuxos[^-]*-(?:[a-z]+-)?([\\d.]+)",
+      "version_regex": "pclinuxos[^-]*-(?:[a-z]+-)?(\\d+(?:\\.\\d+)*)",
       "checker": "pclinuxos",
       "checker_variant": null,
       "logo_filename": "pclinuxos.png",
@@ -1828,7 +2072,7 @@
       "checker": "void_linux",
       "checker_variant": "glibc",
       "logo_filename": "void.png",
-      "logo_url": "https://voidlinux.org/assets/img/void_linux_logo_only.png",
+      "logo_url": "https://github.com/void-linux.png?size=128",
       "homepage": "https://voidlinux.org/download/",
       "grub_class": "void",
       "summary": {
@@ -1848,7 +2092,7 @@
       "checker": "void_linux",
       "checker_variant": "glibc",
       "logo_filename": "void.png",
-      "logo_url": "https://voidlinux.org/assets/img/void_linux_logo_only.png",
+      "logo_url": "https://github.com/void-linux.png?size=128",
       "homepage": "https://voidlinux.org/download/",
       "grub_class": "void",
       "checker_arch": "arm64",
@@ -1870,7 +2114,7 @@
       "checker": "void_linux",
       "checker_variant": "musl",
       "logo_filename": "void.png",
-      "logo_url": "https://voidlinux.org/assets/img/void_linux_logo_only.png",
+      "logo_url": "https://github.com/void-linux.png?size=128",
       "homepage": "https://voidlinux.org/download/",
       "grub_class": "void",
       "summary": {
@@ -1891,7 +2135,7 @@
       "checker": "void_linux",
       "checker_variant": "musl",
       "logo_filename": "void.png",
-      "logo_url": "https://voidlinux.org/assets/img/void_linux_logo_only.png",
+      "logo_url": "https://github.com/void-linux.png?size=128",
       "homepage": "https://voidlinux.org/download/",
       "grub_class": "void",
       "checker_arch": "arm64",
@@ -1908,7 +2152,7 @@
       "filename_patterns": [
         "slackware64-[\\d.]+-install-dvd\\.iso"
       ],
-      "version_regex": "slackware(?:64)?-([\\d.]+)",
+      "version_regex": "slackware(?:64)?-(\\d+(?:\\.\\d+)*)",
       "checker": "slackware",
       "checker_variant": null,
       "logo_filename": "slackware.png",
@@ -1970,7 +2214,7 @@
         "vanilla-os-[^.]+\\.iso",
         "vanilla_os-[^.]+\\.iso"
       ],
-      "version_regex": "vanilla[_-]os[_-]?([\\d.]+)",
+      "version_regex": "vanilla[_-]os[_-]?(\\d+(?:\\.\\d+)*)",
       "checker": "vanillaos",
       "checker_variant": null,
       "logo_filename": "vanillaos.png",
@@ -1990,11 +2234,11 @@
       "filename_patterns": [
         "Parrot-home-[\\d.]+_amd64\\.iso"
       ],
-      "version_regex": "Parrot-home-([\\d.]+)_",
+      "version_regex": "Parrot-home-(\\d+(?:\\.\\d+)*)_",
       "checker": "parrot",
       "checker_variant": "home",
       "logo_filename": "parrot.png",
-      "logo_url": "https://www.parrotsec.org/favicon.ico",
+      "logo_url": "https://github.com/ParrotSec.png?size=128",
       "homepage": "https://www.parrotsec.org/download/",
       "grub_class": "parrot",
       "summary": {
@@ -2010,11 +2254,11 @@
       "filename_patterns": [
         "Parrot-security-[\\d.]+_amd64\\.iso"
       ],
-      "version_regex": "Parrot-security-([\\d.]+)_",
+      "version_regex": "Parrot-security-(\\d+(?:\\.\\d+)*)_",
       "checker": "parrot",
       "checker_variant": "security",
       "logo_filename": "parrot.png",
-      "logo_url": "https://www.parrotsec.org/favicon.ico",
+      "logo_url": "https://github.com/ParrotSec.png?size=128",
       "homepage": "https://www.parrotsec.org/download/",
       "grub_class": "parrot",
       "summary": {
@@ -2055,11 +2299,11 @@
       "filename_patterns": [
         "Qubes-R[\\d.]+-x86_64\\.iso"
       ],
-      "version_regex": "Qubes-R([\\d.]+)",
+      "version_regex": "Qubes-R(\\d+(?:\\.\\d+)*)",
       "checker": "qubes",
       "checker_variant": null,
       "logo_filename": "qubes.png",
-      "logo_url": "https://www.qubes-os.org/attachment/icons/favicon.ico",
+      "logo_url": "https://github.com/QubesOS.png?size=128",
       "homepage": "https://www.qubes-os.org/downloads/",
       "grub_class": "qubes",
       "summary": {
@@ -2076,7 +2320,7 @@
         "Whonix[^.]*\\.ova",
         "Whonix[^.]*\\.iso"
       ],
-      "version_regex": "Whonix[^\\d]*([\\d.]+)",
+      "version_regex": "Whonix[^\\d]*(\\d+(?:\\.\\d+)*)",
       "checker": "whonix",
       "checker_variant": null,
       "logo_filename": "whonix.png",
@@ -2096,7 +2340,7 @@
       "filename_patterns": [
         "alpine-standard-[\\d.]+-x86_64\\.iso"
       ],
-      "version_regex": "alpine-standard-([\\d.]+)-x86_64",
+      "version_regex": "alpine-standard-(\\d+(?:\\.\\d+)*)-x86_64",
       "checker": "alpine",
       "checker_variant": "standard",
       "logo_filename": "alpine.png",
@@ -2116,7 +2360,7 @@
       "filename_patterns": [
         "alpine-standard-[\\d.]+-aarch64\\.iso"
       ],
-      "version_regex": "alpine-standard-([\\d.]+)-aarch64",
+      "version_regex": "alpine-standard-(\\d+(?:\\.\\d+)*)-aarch64",
       "checker": "alpine",
       "checker_variant": "standard",
       "logo_filename": "alpine.png",
@@ -2137,7 +2381,7 @@
       "filename_patterns": [
         "alpine-extended-[\\d.]+-x86_64\\.iso"
       ],
-      "version_regex": "alpine-extended-([\\d.]+)-x86_64",
+      "version_regex": "alpine-extended-(\\d+(?:\\.\\d+)*)-x86_64",
       "checker": "alpine",
       "checker_variant": "extended",
       "logo_filename": "alpine.png",
@@ -2157,11 +2401,11 @@
       "filename_patterns": [
         "Lakka-Generic\\.x86_64-[\\d.]+\\.img"
       ],
-      "version_regex": "Lakka-Generic\\.x86_64-([\\d.]+)",
+      "version_regex": "Lakka-Generic\\.x86_64-(\\d+(?:\\.\\d+)*)",
       "checker": "lakka",
       "checker_variant": null,
       "logo_filename": "lakka.png",
-      "logo_url": "https://www.lakka.tv/img/lakka-logo.png",
+      "logo_url": "https://github.com/lakkatv.png?size=128",
       "homepage": "https://www.lakka.tv/get/",
       "grub_class": "lakka",
       "summary": {
@@ -2198,7 +2442,7 @@
         "NetBSD-[\\d.]+-amd64\\.iso",
         "boot\\.iso"
       ],
-      "version_regex": "NetBSD-([\\d.]+)",
+      "version_regex": "NetBSD-(\\d+(?:\\.\\d+)*)",
       "checker": "netbsd",
       "checker_variant": null,
       "logo_filename": "netbsd.png",
@@ -2230,7 +2474,12 @@
         "fr": "FreeBSD avec un bureau prêt à l'emploi.",
         "en": "FreeBSD with a ready-to-use desktop."
       },
-      "level": "intermediate"
+      "level": "intermediate",
+      "family": "ghostbsd",
+      "edition": {
+        "fr": "MATE",
+        "en": "MATE"
+      }
     },
     {
       "id": "ghostbsd_xfce",
@@ -2250,7 +2499,12 @@
         "fr": "GhostBSD avec le bureau Xfce.",
         "en": "GhostBSD with the Xfce desktop."
       },
-      "level": "intermediate"
+      "level": "intermediate",
+      "family": "ghostbsd",
+      "edition": {
+        "fr": "Xfce",
+        "en": "Xfce"
+      }
     },
     {
       "id": "ghostbsd_gershwin",
@@ -2270,7 +2524,12 @@
         "fr": "GhostBSD avec le bureau Gershwin.",
         "en": "GhostBSD with the Gershwin desktop."
       },
-      "level": "intermediate"
+      "level": "intermediate",
+      "family": "ghostbsd",
+      "edition": {
+        "fr": "Gershwin",
+        "en": "Gershwin"
+      }
     },
     {
       "id": "dragonflybsd",
@@ -2279,7 +2538,7 @@
       "filename_patterns": [
         "dfly-x86_64-[\\d.]+_REL\\.iso"
       ],
-      "version_regex": "dfly-x86_64-([\\d.]+)_REL",
+      "version_regex": "dfly-x86_64-(\\d+(?:\\.\\d+)*)_REL",
       "checker": "dragonflybsd",
       "checker_variant": null,
       "logo_filename": "dragonflybsd.png",
@@ -2422,7 +2681,7 @@
       "filename_patterns": [
         "pfSense-CE-[\\d.]+-RELEASE-amd64\\.iso(?:\\.gz)?"
       ],
-      "version_regex": "pfSense-CE-([\\d.]+)-RELEASE",
+      "version_regex": "pfSense-CE-(\\d+(?:\\.\\d+)*)-RELEASE",
       "checker": "pfsense",
       "checker_variant": null,
       "logo_filename": "pfsense.png",
@@ -2442,7 +2701,7 @@
       "filename_patterns": [
         "zentyal-[\\d.]+-[^.]+\\.iso"
       ],
-      "version_regex": "zentyal-([\\d.]+)",
+      "version_regex": "zentyal-(\\d+(?:\\.\\d+)*)",
       "checker": "zentyal",
       "checker_variant": null,
       "logo_filename": "zentyal.png",
@@ -2462,7 +2721,7 @@
       "filename_patterns": [
         "univention-corporate-server[^.]*\\.iso"
       ],
-      "version_regex": "univention[^\\d]*([\\d.]+)",
+      "version_regex": "univention[^\\d]*(\\d+(?:\\.\\d+)*)",
       "checker": "univention",
       "checker_variant": null,
       "logo_filename": "univention.png",
@@ -2482,7 +2741,7 @@
       "filename_patterns": [
         "systemrescue-[\\d.]+-amd64\\.iso"
       ],
-      "version_regex": "systemrescue-([\\d.]+)",
+      "version_regex": "systemrescue-(\\d+(?:\\.\\d+)*)",
       "checker": "systemrescue",
       "checker_variant": null,
       "logo_filename": "systemrescue.png",
@@ -2580,10 +2839,10 @@
       "name": "Hiren's BootCD PE",
       "category": "tools",
       "filename_patterns": [
-        "Hirens\\.BootCD\\.[\\d.]+\\.iso",
-        "HBCD_PE_x64\\.iso"
+        "Hirens\\.BootCD\\.\\d+(?:\\.\\d+)*\\.iso",
+        "HBCD_PE_x64(?:_\\d+)?\\.iso"
       ],
-      "version_regex": "Hirens\\.BootCD\\.([\\d.]+)",
+      "version_regex": "Hirens\\.BootCD\\.(\\d+(?:\\.\\d+)*)",
       "checker": "hirens",
       "checker_variant": null,
       "logo_filename": "hirens.png",
@@ -2600,26 +2859,6 @@
         "windows"
       ],
       "approx_size_mb": 3100
-    },
-    {
-      "id": "omarchy",
-      "name": "Omarchy",
-      "category": "linux",
-      "filename_patterns": [
-        "omarchy-[\\d.]+\\.iso"
-      ],
-      "version_regex": "omarchy-([\\d.]+)\\.iso",
-      "checker": "omarchy",
-      "checker_variant": null,
-      "logo_filename": "omarchy.png",
-      "logo_url": "https://omarchy.org/brand/omarchy-logo.png",
-      "homepage": "https://omarchy.org",
-      "grub_class": "omarchy",
-      "summary": {
-        "fr": "Arch prêt à l'emploi avec Hyprland, pour développeurs.",
-        "en": "Ready-to-use Arch with Hyprland, for developers."
-      },
-      "level": "advanced"
     }
   ],
   "needs": [

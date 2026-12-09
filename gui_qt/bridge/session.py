@@ -21,9 +21,12 @@ import re
 import time
 from typing import Callable, Optional
 
-from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
+from PySide6.QtCore import Property, QObject, QTimer, QUrl, Signal, Slot
 from PySide6.QtGui import QDesktopServices
 
+import core.preferences as prefs
+from core import hash_cache
+from core import drive_layout
 from core.downloader import download_logo
 from core.iso_manager import (
     SUPPORTED_CHECKSUMS, IsoUsage, checksum_matches, compute_checksum, delete_iso,
@@ -31,11 +34,13 @@ from core.iso_manager import (
 )
 from core.logger import logger
 from core.profiles import DriveIso
-from core.ventoy_scanner import IsoEntry, VentoyDrive, scan_isos
+from core.version import APP_VERSION
+from core.ventoy_scanner import IsoEntry, VentoyDrive, match_distro, scan_isos
 from core.version_checker import CheckResult, UpdateStatus, check_all
 from gui_qt.bridge.distros import DistroCatalog
 from gui_qt.bridge.listmodel import DictListModel
 from gui_qt.bridge.workers import run_task
+from sources.base import drive_checksum
 
 CHECK_TTL = 15 * 60  # seconds
 
@@ -90,7 +95,7 @@ class IsoListModel(DictListModel):
         "path", "filename", "folder", "name", "distroId", "category",
         "sizeBytes", "localVersion", "latestVersion", "latestFilename", "latestSizeBytes",
         "status", "errorMsg", "logo", "color", "homepage", "addedAt",
-        "checksumType", "checksum", "manualVerifyUrl",
+        "checksumType", "checksum", "checksumAlts", "manualVerifyUrl",
         "integrity", "integrityProgress",
              "downloadId", "downloadState", "downloadProgress")
 
@@ -122,6 +127,7 @@ def iso_row(entry: IsoEntry, catalog: DistroCatalog, icons_dir: Optional[str]) -
         "addedAt": added * 1000.0,   # ms, for QML Date
         "checksumType": "",
         "checksum": "",
+        "checksumAlts": [],
         "manualVerifyUrl": "",
         "integrity": "unknown",
         "integrityProgress": 0.0,
@@ -140,12 +146,17 @@ def result_values(result: CheckResult) -> dict:
     if result.iso.local_version:
         values["localVersion"] = result.iso.local_version
     if info is not None:
+        # what a file already on the drive is compared with: the unwrapped
+        # image's own hash (Memtest86+), the downloaded file's, or every
+        # hash published for the release (Windows: one per language)
+        single, alts = drive_checksum(info)
         values.update({
             "latestVersion": info.version or "",
             "latestFilename": info.filename or "",
-            "latestSizeBytes": float(parse_size_hint(info.size_hint)),
-            "checksumType": (info.checksum_type or "").lower() if info.checksum else "",
-            "checksum": info.checksum or "",
+            "latestSizeBytes": float(info.size_bytes or parse_size_hint(info.size_hint)),
+            "checksumType": (info.checksum_type or "sha256").lower() if (single or alts) else "",
+            "checksum": single or "",
+            "checksumAlts": list(alts),
             "manualVerifyUrl": info.manual_verify_url or "",
         })
     return values
@@ -157,6 +168,7 @@ class DriveSession(QObject):
     resultsChanged = Signal()     # every row has a final status (profiles listen)
     offersChanged = Signal()      # "delete the old version?" proposals
     spaceRequestChanged = Signal()
+    layoutChanged = Signal()      # "this drive was organized by another version" offer
     message = Signal(str, str)    # kind ("error" | "info"), text: shown as a toast
 
     def __init__(self, catalog: DistroCatalog, drives=None,
@@ -183,11 +195,17 @@ class DriveSession(QObject):
         self._generation = 0      # discards results of a previous drive / run
         self._cache: dict[str, tuple] = {}   # drive id -> (time, rows, entries)
         self._hash_ctx = None
+        self._hash_queue: list = []          # paths waiting for the automatic integrity check
+        self._hash_path = ""                 # the one being hashed
         self._entries: list[IsoEntry] = []
         self._infos: dict = {}               # path -> VersionInfo of the latest version
         self._offers: list[dict] = []
         self._space_request: dict = {}
         self._space_pending: list[dict] = []  # rows waiting for the space dialog
+        self._layout: dict = {}               # offer to reorganize the drive (see core.drive_layout)
+        self._layout_plan = []                 # (moves, cleanups) behind the offer
+        self._layout_busy = False
+        self._app_version = APP_VERSION
         self.downloads = downloads
         if downloads is not None:
             downloads.changed.connect(self._sync_downloads)
@@ -219,6 +237,7 @@ class DriveSession(QObject):
         self._infos = {}
         self._space_request, self._space_pending = {}, []
         self.spaceRequestChanged.emit()
+        self._set_layout({}, [])
         if drive is None:
             self._state, self._checked_at = "idle", 0.0
             self.changed.emit()
@@ -227,14 +246,20 @@ class DriveSession(QObject):
         cached = self._cache.get(self._drive_id)
         if cached and self._clock() - cached[0] < CHECK_TTL:
             self._checked_at = cached[0]
-            self._model.reset(cached[1])
+            self._model.reset([dict(r, integrity="unknown", integrityProgress=0.0)
+                               if r.get("integrity") == "checking" else r for r in cached[1]])
             self._entries = list(cached[2])
             self._infos = dict(cached[3])
+            gen, drive_id, entries = self._generation, self._drive_id, list(self._entries)
+            keep = self._partial_downloads()
+            run_task(lambda _c: self._layout_check(drive, drive_id, entries, keep),
+                     on_done=lambda r: self._set_layout(*r) if gen == self._generation else None)
             self._sync_downloads()
             self._state = "done"
             self._select_default()
             self.changed.emit()
             self.resultsChanged.emit()
+            self._schedule_integrity()
             return
         self.rescan()
 
@@ -243,20 +268,27 @@ class DriveSession(QObject):
         """Lists the ISOs again, then checks them."""
         if self._drive is None:
             return
+        self._cancel_hash()
         gen = self._generation = self._generation + 1
         drive = self._drive
         self._state = "scanning"
         self.changed.emit()
         icons = drive.theme_icons_dir
 
+        drive_id = self._drive_id
+        keep = self._partial_downloads()
+
         def scan_job(_ctx):
             entries = self._scan(drive)
-            return entries, [iso_row(e, self.catalog, icons) for e in entries]
+            self._complete_icons(drive, entries)
+            return entries, [iso_row(e, self.catalog, icons) for e in entries], \
+                self._layout_check(drive, drive_id, entries, keep)
 
         def done(value):
             if gen != self._generation:
                 return
-            entries, rows = value
+            entries, rows, (offer, moves) = value
+            self._set_layout(offer, moves)
             self._entries = entries
             self._model.reset(rows)
             self._sync_downloads()
@@ -264,6 +296,147 @@ class DriveSession(QObject):
             self._start_check()
 
         run_task(scan_job, on_done=done, on_failed=lambda _m: self._scan_failed(gen))
+
+    # -- which version organized the drive (core.drive_layout) ------------------------------
+    def _complete_icons(self, drive, entries, rules: bool = True) -> list:
+        """In the scan worker: every recognized system on the drive gets its
+        icon in the GRUB theme (ventoy/theme/icons/<class>.png) when the
+        theme has an icons folder and lacks it, from the catalogue's logo
+        (downloaded if needed), with the menu_class rule that shows it.
+        Returns the classes added."""
+        icons_dir = drive.theme_icons_dir
+        if not icons_dir or not os.path.isdir(icons_dir):
+            return []
+        from core.grub_theme import find_file
+        added, seen = [], set()
+        for e in entries:
+            cfg = self.catalog.get(e.distro_id)
+            cls = cfg.get("grub_class")
+            if not cls or cls in seen:
+                continue
+            seen.add(cls)
+            if find_file(icons_dir, cls + ".png"):
+                continue
+            dest = os.path.join(icons_dir, cls + ".png")
+            src = self.catalog.logo_path(e.distro_id)
+            try:
+                if src:
+                    from PIL import Image
+                    im = Image.open(src).convert("RGBA")
+                    im.thumbnail((128, 128))
+                    im.save(dest, "PNG")
+                    ok = True
+                else:
+                    ok = bool(cfg.get("logo_url")) and download_logo(cfg["logo_url"], dest, size=(128, 128))[0]
+            except Exception as exc:
+                logger.debug("Icon %s not written: %s", cls, exc)
+                ok = False
+            if ok:
+                added.append(cls)
+                logger.info("GRUB icon added: %s", dest)
+        if added and rules and drive.ventoy_json_path:
+            try:
+                from core.theme_manager import apply_menu_classes
+                apply_menu_classes(drive.ventoy_json_path, entries, self.catalog.db, set(added))
+            except Exception as exc:
+                logger.warning("menu_class not updated: %s", exc)
+        return added
+
+    def _partial_downloads(self) -> list:
+        """".part" files of downloads still queued, running or paused: never
+        taken for leftovers."""
+        if self.downloads is None:
+            return []
+        from gui_qt.bridge.downloads import ACTIVE
+        return [j.dest_path + ".part" for j in self.downloads._jobs if j.state in ACTIVE]
+
+    def _layout_check(self, drive, drive_id, entries, keep=()):
+        """(offer, plan), in the scan worker. A drive this app already
+        marked, with nothing to do, just gets the current version noted."""
+        try:
+            mount = drive.mount_point
+            marker = drive_layout.read_marker(mount)
+            if not drive_layout.needs_update(marker, self._app_version):
+                return {}, []
+            moves = drive_layout.plan_layout(mount, entries, self.catalog.db)
+            cleanups = drive_layout.plan_cleanup(mount, self.catalog.db, moves, keep)
+            if not moves and not cleanups:
+                if marker:
+                    drive_layout.write_marker(mount, self._app_version)
+                return {}, []
+            dismissed = (prefs.get("layout_dismissed") or {}).get(drive_id)
+            if dismissed == self._app_version:
+                return {}, []
+            rel = lambda p: os.path.relpath(p, mount).replace("\\", "/")
+            return {
+                "keyVersion": (marker or {}).get("app_version", ""),
+                "createdWith": (marker or {}).get("created_with", ""),
+                "appVersion": self._app_version,
+                "count": len(moves),
+                "renamed": sum(1 for m in moves if m.renamed),
+                "moves": [{"name": m.name, "from": rel(m.src), "to": rel(m.dst)} for m in moves[:300]],
+                "folders": len(cleanups),
+                "cleanup": [{"folder": rel(c.folder), "size": c.size, "emptied": c.emptied,
+                             "files": [os.path.relpath(f, c.folder).replace("\\", "/") for f in c.files[:20]],
+                             "more": max(0, len(c.files) - 20)} for c in cleanups[:200]],
+            }, (moves, cleanups)
+        except Exception as exc:     # never breaks the scan
+            logger.warning("Drive layout check failed: %s", exc)
+            return {}, []
+
+    def _set_layout(self, offer: dict, plan):
+        if offer != self._layout or plan != self._layout_plan:
+            self._layout, self._layout_plan = offer, plan
+            self.layoutChanged.emit()
+
+    @Slot()
+    def dismissLayout(self):
+        """"Plus tard": not offered again for this drive until the next version."""
+        if self._drive_id:
+            d = dict(prefs.get("layout_dismissed") or {})
+            d[self._drive_id] = self._app_version
+            prefs.set_key("layout_dismissed", d)
+        self._set_layout({}, [])
+
+    @Slot()
+    def reorganizeDrive(self):
+        """Moves the drive's ISOs to the current layout, removes the unused
+        folders, then notes the version."""
+        drive = self._drive
+        moves, cleanups = self._layout_plan if self._layout_plan else ([], [])
+        if drive is None or not (moves or cleanups) or self._layout_busy or \
+                (self.downloads is not None and self.downloads.has_active(self._drive_id)):
+            return
+        self._layout_busy = True
+        self._cancel_hash()
+        self.layoutChanged.emit()
+        db, version, keep = self.catalog.db, self._app_version, self._partial_downloads()
+
+        def job(_ctx):
+            done, failed = drive_layout.apply_layout(drive.mount_point, moves, drive.ventoy_json_path)
+            removed = drive_layout.apply_cleanup(drive.mount_point, cleanups, keep)
+            drive_layout.tidy_ventoy_json(drive.mount_point, drive.ventoy_json_path)
+            if drive.ventoy_json_path and done:
+                from core.theme_manager import apply_menu_classes
+                apply_menu_classes(drive.ventoy_json_path, self._scan(drive), db)
+            if not failed:
+                drive_layout.write_marker(drive.mount_point, version)
+            return len(done), len(failed), removed
+
+        def finished(res):
+            self._layout_busy = False
+            self._set_layout({}, [])
+            moved, failed, removed = res
+            self.message.emit("error" if failed else "info", "layout:%d:%d:%d" % (moved, failed, removed))
+            self._cache.pop(self._drive_id, None)
+            self.rescan()
+
+        run_task(job, on_done=finished, on_failed=lambda m: finished((0, len(moves), 0)))
+
+    def _get_layout(self):
+        return dict(self._layout, busy=self._layout_busy) if self._layout else {}
+
+    layoutOffer = Property("QVariantMap", _get_layout, notify=layoutChanged)
 
     def _scan_failed(self, gen):
         if gen == self._generation:
@@ -337,6 +510,7 @@ class DriveSession(QObject):
         self.changed.emit()
         self.selectionChanged.emit()
         self.resultsChanged.emit()
+        self._schedule_integrity()
 
     def _refresh_logos(self):
         icons = self._drive.theme_icons_dir if self._drive else None
@@ -375,17 +549,84 @@ class DriveSession(QObject):
         if url and url.startswith(("https://", "http://")):
             QDesktopServices.openUrl(QUrl(url))
 
+    # -- integrity, checked by itself -------------------------------------------------------
+    # Once the versions are known, every ISO whose published hash applies is
+    # hashed in the background, one at a time (the selected one first, then
+    # the smallest), and the result shown without anything to click. Digests
+    # are remembered (core.hash_cache): a drive plugged in again shows them
+    # at once. Paused while a download or a reorganization writes to the drive.
     @Slot(int)
     def verifyIntegrity(self, index):
-        """Hashes the ISO and compares with the checksum published for its
-        version (only possible when the file *is* the latest version)."""
+        """Checks this ISO now (before the others waiting)."""
         row = self._model.row(index)
-        if not row or not self._can_verify(row):
+        if not row or not self._can_verify(row) or row["path"] == self._hash_path:
             return
-        self._cancel_hash()
-        path, algo, expected = row["path"], row["checksumType"], row["checksum"]
-        self._model.update_row(index, integrity="checking", integrityProgress=0.0)
+        path = row["path"]
+        if path in self._hash_queue:
+            self._hash_queue.remove(path)
+        self._hash_queue.insert(0, path)
+        if self._hash_ctx is not None:            # the current one goes back in the queue
+            current = self._hash_path
+            self._stop_hash()
+            if current:
+                self._hash_queue.insert(1, current)
+        self._next_integrity()
+
+    def _schedule_integrity(self):
+        """Fills the queue with the rows to verify (those known from the
+        cache get their result right away) and starts it."""
+        todo = []
+        for i, row in enumerate(self._model.rows()):
+            if row["integrity"] != "unknown" or not self._can_verify(row):
+                continue
+            if self._apply_cached_digest(i, row):
+                continue
+            if row["path"] != self._hash_path and row["path"] not in self._hash_queue:
+                todo.append(row)
+        selected = self._model.row(self._selected).get("path") if self._selected >= 0 else None
+        todo.sort(key=lambda r: (r["path"] != selected, r["sizeBytes"]))
+        self._hash_queue += [r["path"] for r in todo]
         self.selectionChanged.emit()
+        self.changed.emit()
+        self._next_integrity()
+
+    @staticmethod
+    def _expected(row) -> list:
+        return [c for c in [row["checksum"], *(row.get("checksumAlts") or [])] if c]
+
+    def _apply_cached_digest(self, i, row) -> bool:
+        digest = hash_cache.lookup(row["path"], row["checksumType"])
+        if not digest:
+            return False
+        ok = any(checksum_matches(digest, e) for e in self._expected(row))
+        self._model.update_row(i, integrity="ok" if ok else "bad", integrityProgress=1.0)
+        return True
+
+    def _hash_paused(self) -> bool:
+        return self._layout_busy or (self.downloads is not None and self.downloads.has_active(self._drive_id))
+
+    def _next_integrity(self):
+        if self._hash_ctx is not None or self._drive is None or self._state == "scanning" \
+                or self._hash_paused():
+            return
+        while self._hash_queue:
+            path = self._hash_queue.pop(0)
+            i = self._index_of_path(path)
+            row = self._model.row(i) if i >= 0 else {}
+            if row and row["integrity"] == "unknown" and self._can_verify(row):
+                if self._apply_cached_digest(i, row):
+                    continue
+                self._hash_row(path, row)
+                return
+        self.selectionChanged.emit()
+        self.changed.emit()
+
+    def _hash_row(self, path, row):
+        algo, expected = row["checksumType"], self._expected(row)
+        self._hash_path = path
+        self._model.update_row(self._index_of_path(path), integrity="checking", integrityProgress=0.0)
+        self.selectionChanged.emit()
+        self.changed.emit()
 
         def job(ctx):
             return self._hash(path, algo, progress=lambda d, t: ctx.progress((d, t)),
@@ -394,38 +635,58 @@ class DriveSession(QObject):
         def progress(value):
             done, total = value
             i = self._index_of_path(path)
-            if i >= 0:
+            if i >= 0 and self._hash_path == path:
                 self._model.update_row(i, integrityProgress=done / total if total else 0.0)
                 if i == self._selected:
                     self.selectionChanged.emit()
 
+        def finish(state):
+            if self._hash_path != path:
+                return                           # stopped meanwhile
+            self._hash_ctx, self._hash_path = None, ""
+            i = self._index_of_path(path)
+            if i >= 0 and state:
+                self._model.update_row(i, integrity=state, integrityProgress=1.0)
+            self.selectionChanged.emit()
+            self.changed.emit()
+            if self._state == "done":
+                self._store_cache()
+            QTimer.singleShot(0, self._next_integrity)
+
         def done(digest):
-            i = self._index_of_path(path)
-            if i >= 0 and digest is not None:
-                self._model.update_row(i, integrity="ok" if checksum_matches(digest, expected) else "bad",
-                                       integrityProgress=1.0)
-                self.selectionChanged.emit()
+            if digest is None:
+                return
+            hash_cache.store(path, algo, digest)
+            finish("ok" if any(checksum_matches(digest, e) for e in expected) else "bad")
 
-        def failed(_msg):
-            i = self._index_of_path(path)
-            if i >= 0:
-                self._model.update_row(i, integrity="error")
-                self.selectionChanged.emit()
+        self._hash_ctx = run_task(job, on_done=done, on_failed=lambda _m: finish("error"),
+                                  on_progress=progress)
 
-        self._hash_ctx = run_task(job, on_done=done, on_failed=failed, on_progress=progress)
-
-    def _cancel_hash(self):
+    def _stop_hash(self):
+        """Stops the file being hashed (it gets back to "unknown")."""
         if self._hash_ctx is not None:
             self._hash_ctx.cancel()
             self._hash_ctx = None
-            for i, row in enumerate(self._model.rows()):
-                if row["integrity"] == "checking":
-                    self._model.update_row(i, integrity="unknown", integrityProgress=0.0)
+        path, self._hash_path = self._hash_path, ""
+        i = self._index_of_path(path) if path else -1
+        if i >= 0 and self._model.row(i)["integrity"] == "checking":
+            self._model.update_row(i, integrity="unknown", integrityProgress=0.0)
+
+    def _cancel_hash(self):
+        """Stops the automatic check and forgets its queue (drive changed…)."""
+        self._hash_queue = []
+        self._stop_hash()
 
     @staticmethod
     def _can_verify(row: dict) -> bool:
-        return (row.get("status") == "ok" and bool(row.get("checksum"))
-                and row.get("checksumType") in SUPPORTED_CHECKSUMS)
+        """The published hash only applies to the latest version: rows up to
+        date, or (Windows) whose version is unknown but where any of the
+        release's published hashes would prove the file genuine."""
+        if row.get("checksumType") not in SUPPORTED_CHECKSUMS:
+            return False
+        if row.get("status") == "ok":
+            return bool(row.get("checksum") or row.get("checksumAlts"))
+        return row.get("status") == "manual" and bool(row.get("checksumAlts"))
 
     def _index_of_path(self, path) -> int:
         for i, row in enumerate(self._model.rows()):
@@ -581,15 +842,17 @@ class DriveSession(QObject):
                 siblings = [e for e in entries
                             if os.path.dirname(e.path) == folder and e.filename != new_entry.filename]
                 apply_menu_classes(drive.ventoy_json_path, siblings + [new_entry], db)
-            cfg = self.catalog.get(distro_id)
-            if drive.theme_icons_dir and cfg.get("grub_class") and cfg.get("logo_url"):
-                logo = os.path.join(drive.theme_icons_dir, cfg["grub_class"] + ".png")
-                if not os.path.isfile(logo):
-                    download_logo(cfg["logo_url"], logo, size=(128, 128))
+            self._complete_icons(drive, [IsoEntry(filename=os.path.basename(final_path), path=final_path,
+                                                  folder="", size_bytes=0, distro_id=distro_id)],
+                                 rules=False)    # written just above, with the real folder
         return step
 
     def _on_download_finished(self, info: dict):
         drive_id = info.get("driveId", "")
+        path = info.get("path") or ""
+        if info.get("verified") and info.get("checksum") and path and path == info.get("destPath"):
+            # the download was checked against the published hash: no need to read it again
+            hash_cache.store(path, info.get("checksumType") or "sha256", info["checksum"])
         old = info.get("replaces") or ""
         if old and os.path.exists(old) and old != info.get("path"):
             self._offers.append(dict(info))
@@ -597,8 +860,70 @@ class DriveSession(QObject):
         self._cache.pop(drive_id, None)
         if self.drives is not None:
             self.drives.rescan()   # free space changed
-        if drive_id == self._drive_id and not self.downloads.has_active(drive_id):
-            self.rescan()
+        if drive_id != self._drive_id:
+            return
+        if not self.downloads.has_active(drive_id):
+            self.rescan()          # the queue is done: full scan and check
+        else:
+            # more files still to come: show this one right away, without
+            # re-listing (and re-checking) the whole drive each time
+            self._add_downloaded(info.get("path") or "")
+
+    def _add_downloaded(self, path: str):
+        """Adds the row of a file that just finished downloading, then checks it."""
+        if not path or self._drive is None or not os.path.isfile(path) \
+                or self._index_of_path(path) >= 0 or self._state == "scanning":
+            return
+        mount = self._drive.mount_point
+        folder = os.path.relpath(os.path.dirname(path), mount)
+        entry = IsoEntry(filename=os.path.basename(path), path=path,
+                         folder="/" if folder == "." else folder.replace("\\", "/"),
+                         size_bytes=os.path.getsize(path))
+        match_distro(entry, self.catalog.db)
+        self._entries.append(entry)
+        self._resort(self._model.rows() + [iso_row(entry, self.catalog, self._drive.theme_icons_dir)])
+        self._sync_downloads()
+        self.changed.emit()
+        if not entry.distro_id:
+            return
+        gen = self._generation
+        self._pending += 1
+
+        def on_result(result):
+            self._on_result(gen, result)
+
+        def done(_r):
+            if gen != self._generation:
+                return
+            rows = self._model.rows()
+            for r in rows:
+                if r["path"] == path and r["status"] == "checking":
+                    r["status"] = "unknown"
+            mark_superseded(rows)      # the version it replaces is now "superseded"
+            self._resort(rows)
+            self._store_cache()
+            self.changed.emit()
+            self.resultsChanged.emit()
+            self._schedule_integrity()
+
+        run_task(lambda ctx: self._check([entry], ctx.progress),
+                 on_progress=on_result, on_done=done, on_failed=lambda _m: done(None))
+
+    def _resort(self, rows: list[dict]):
+        """Puts `rows` in the model in display order, keeping the selected ISO."""
+        selected = self._model.row(self._selected).get("path") if self._selected >= 0 else None
+        self._model.reset(sort_rows(rows))
+        i = self._index_of_path(selected) if selected and self._user_selected else -1
+        self._selected = i if i >= 0 else (0 if self._model.rowCount() else -1)
+        self.selectionChanged.emit()
+
+    def _store_cache(self):
+        if self._state == "done":
+            self._cache[self._drive_id] = (self._checked_at, [dict(r) for r in self._model.rows()],
+                                           list(self._entries), dict(self._infos))
+            if self.drives is not None:
+                self.drives.set_check_info(self._drive_id, self._count("outdated"),
+                                           "warn" if self._count("outdated") else "ok")
 
     def _get_offer(self):
         return dict(self._offers[0]) if self._offers else {}
@@ -715,6 +1040,9 @@ class DriveSession(QObject):
             "superseded": self._count("superseded"),
             "supersededBytes": sum(r["sizeBytes"] for r in self._model.rows() if r["status"] == "superseded"),
             "downloading": sum(1 for r in self._model.rows() if r["downloadState"]),
+            "corrupt": sum(1 for r in self._model.rows() if r["integrity"] == "bad"),
+            "intact": sum(1 for r in self._model.rows() if r["integrity"] == "ok"),
+            "verifying": len(self._hash_queue) + (1 if self._hash_path else 0),
         }
 
     summary = Property("QVariantMap", _get_summary, notify=changed)

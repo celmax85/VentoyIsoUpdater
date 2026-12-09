@@ -5,6 +5,35 @@
 All notable changes to this project are documented in this file.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+- **Ready-made boot menu themes** (Customize → "Choose a theme", also offered on a drive without theme): Midnight, Dawn, Catppuccin Mocha, Fjord and Phosphor, previewed with the drive's own ISOs, plus "Start from scratch" (an empty theme with a plain menu, to fill element by element). Every picture is drawn by the app at the screen size, the fonts are Ventoy's own Unifont, and the chosen theme stays in the editor (fully editable) until "Save to drive"; the systems' icons are kept. A frameless menu (no `menu_pixmap_style`) is no longer reported as "9 missing".
+- **Integrity is checked by itself**: once the versions are known, every ISO whose published hash applies is hashed in the background (the selected one first, then the smallest), and the result shows in the list (shield or "damaged"), in the detail panel and in the summary banner, with nothing to click. Digests are remembered per file (name, size, date), so a drive plugged in again shows them at once; a download already verified against the published hash isn't read again. Paused while a download or a reorganization writes to the drive.
+- **Detail window in "Add ISOs"**: a click on a card (or Enter) opens the whole description (the card cuts it), the desktops of the system, its ISOs already on the drive (version, folder, status, integrity) and every version the publisher offers, each downloadable.
+- **Windows Server 2025 / 2022 / 2019** can be added and updated like any other system: the evaluation ISO of the app's language is downloaded straight from Microsoft and saved as `Windows_Server_2025_EVAL_26100.32230_x64_fr-fr.iso` instead of Microsoft's cryptic name. Files already on the drive under Microsoft's names (`26100.…_SERVER_EVAL_x64FRE_fr-fr.iso`, `SERVER_EVAL_x64FRE_en-us.iso`) are recognized.
+- **Windows 10 / 11**: the version on the drive (`Win11_25H2_…`) is compared with the current release, and "Check integrity" compares the file with the SHA-256 Microsoft publishes for each language. The ISO itself is still downloaded by hand.
+- **One card per system in "Add ISOs"**: Ubuntu and its flavours, Fedora, Fedora Atomic, Linux Mint, Manjaro, MX Linux, NixOS, Garuda, Solus and GhostBSD each show a single card; the desktop (GNOME, KDE Plasma, Xfce…) is chosen in the menu "+ Add" (or "Other version") opens. New `families` list and `family`/`edition` fields in `data/distros.json`.
+- **The drive remembers which version of the app prepared it** (`ventoy/ventoyisoupdater.json`: version that created it, last version that organized it, layout version). When the app's version differs, "My drive" offers to **update the drive**: a window lists every move first, then each recognized ISO goes to `<category>/<system>/` (the folders new downloads use), Windows Server ISOs under Microsoft's name get the readable one, the `ventoy.json` settings naming a moved file follow it (checksum and signature files move with their image), and **unused folders are removed**: empty ones and those holding only leftovers (interrupted `.part` downloads not in the queue, archives already unzipped such as `mt86plus_…iso_1.zip`, checksums without their image, Thumbs.db/.DS_Store). A folder holding anything else is kept, and every folder is listed before anything is deleted. Unrecognized files are left alone and nothing is overwritten. "Later" hides the offer for that drive until the next version. Drives created by the app get the marker straight away.
+- **Catppuccin colours for the interface** (Customize → The app → Colours): Latte in light mode, Frappé, Macchiato or Mocha in dark mode, with a choice of seven accents. Colours that would fall below WCAG AA contrast are slightly adjusted.
+- **Boot menu editor**: every element with missing pictures (countdown, scrollbar, frames, icons, background) offers "Install a default set": plain pictures generated on the fly (icons use the distribution's logo when there is one), kept in memory until "Save to drive". The countdown used to say "9 missing" with no way to fix it.
+
+### Changed
+- **"My drive" shows each finished download right away** (scanned and checked on its own) instead of waiting for the whole queue to finish.
+
+### Fixed
+- **Missing logos**: nine logo URLs had died (MX Linux, NixOS, Parrot, Void, Qubes, Lakka, KDE neon, Linux Lite, Q4OS) and the logos shipped as `local:` (Pop!_OS…) were never read. The projects' official GitHub avatars are used instead, and Ubuntu MATE / Budgie get their own.
+- **Boot menu icons**: the drive's theme only got an icon when a download finished (from those dead URLs). Every recognized system on the drive now gets its icon (`ventoy/theme/icons/<class>.png`) and its menu rule when the drive is read, from the catalogue's logo. The preview finds icons whatever their case (`Clonezilla.png` for class `clonezilla`).
+- **Everything fits in the window** at the smallest size (720 × 560), in both languages and with the largest text: the Customize header, toolbars and preview controls wrap, settings put their control under the text when there's no room beside it, ready-made selection cards no longer push their button out, and dialogs are never taller than the window (their lists scroll). A test checks every page for elements out of view.
+- **Bazzite was never recognized as up to date**: its file (`bazzite-stable-amd64.iso`) carries no version. It is now identified by its exact size, compared with the file published on download.bazzite.gg.
+- **Hiren's BootCD PE was never recognized**: the site only publishes `HBCD_PE_x64.iso`, without a version. The version is now read from the page, downloads are saved as `Hirens.BootCD.1.0.8.iso`, and an existing `HBCD_PE_x64.iso` is identified by its exact size (published by the site).
+- **Several version patterns captured the dot of the extension** (`Hirens.BootCD.1.0.8.iso` → "1.0.8.", also Tails and Lakka), so the version was never up to date.
+- **Memtest86+ integrity check always failed**: the published hash is the `.zip`'s, while the drive holds the unzipped `.iso`. The (small) zip is now fetched once, verified, and the image inside hashed. Its published hash was also never found for recent releases (`v9.10/` prefix in `sha256sum.txt`), so downloads weren't verified either.
+- Memtest86+ no longer offers PassMark's Memtest86 (a different product, whose zip Ventoy can't boot) as its latest version.
+
+### Removed
+- **Omarchy** from the catalogue.
+
 ## [2.0.1] — 2026-12-04
 
 ### Fixed

@@ -26,6 +26,29 @@ class VersionInfo:
     arch: str = "amd64"
     size_hint: Optional[str] = None       # e.g. "2.5 GB" if known
     stable: bool = True                   # False for non-LTS, rolling, beta versions
+    # Exact size in bytes, when the source publishes it (Hiren's BootCD
+    # does): lets an unversioned local file be recognized — see
+    # BaseChecker.identify_local().
+    size_bytes: Optional[int] = None
+    # Checksum of the file *as it ends up on the drive*, when it differs
+    # from `checksum` (which always applies to the downloaded file): e.g.
+    # Memtest86+ publishes the hash of a .zip, unwrapped to a .iso after
+    # download (see core.downloader), so the drive's "Check integrity"
+    # needs the inner image's hash instead.
+    image_checksum: Optional[str] = None
+    # Every hash published for this release, any of which proves a local
+    # file genuine (same `checksum_type`): Microsoft publishes one SHA-256
+    # per language of the Windows 10/11 ISO, and the checker can't know
+    # which language the local file is.
+    known_checksums: list = field(default_factory=list)
+
+
+def drive_checksum(info: "VersionInfo") -> tuple[Optional[str], list]:
+    """(checksum, alternatives) to compare a file already on the drive
+    with: the image's own hash when the download was unwrapped, the
+    downloaded file's otherwise, plus the release's other known hashes."""
+    single = info.image_checksum or info.checksum
+    return single, [c for c in (info.known_checksums or []) if c]
 
 
 class BaseChecker(ABC):
@@ -65,6 +88,16 @@ class BaseChecker(ABC):
         Returns None if the file isn't recognized.
         """
         pass
+
+    def identify_local(self, filename: str, size_bytes: int,
+                       latest: Optional[VersionInfo]) -> Optional[str]:
+        """
+        Last resort when the filename carries no version: the version of a
+        local file worked out some other way (its exact size, say), or
+        None. "" means "older than `latest`, exact version unknown".
+        Called with the latest VersionInfo already fetched.
+        """
+        return None
 
     def is_outdated(self, local_version: str, latest_version: str) -> bool:
         """

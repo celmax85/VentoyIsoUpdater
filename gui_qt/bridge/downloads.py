@@ -286,6 +286,7 @@ class DownloadQueue(QObject):
         return {"downloadId": job.id, "name": job.name, "path": job.final_path,
                 "replaces": job.replaces, "replacesBytes": size, "oldVersion": job.old_version,
                 "driveId": job.drive_id, "verified": bool(job.checksum),
+                "checksum": job.checksum, "checksumType": job.checksum_type, "destPath": job.dest_path,
                 "error": job.error, "errorKind": job.error_kind}
 
     # -- user actions ------------------------------------------------------------------

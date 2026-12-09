@@ -1,5 +1,5 @@
 """
-Application settings exposed to QML (appearance, text size, animations,
+Application settings exposed to QML (appearance, colour palette, text size, animations,
 language, sidebar state), persisted through core/preferences.py.
 """
 
@@ -10,6 +10,7 @@ import sys
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
 import core.preferences as prefs
+from gui_qt import palettes
 from gui_qt.i18n import SUPPORTED_LANGUAGES
 
 APPEARANCES = ("system", "light", "dark")
@@ -47,6 +48,7 @@ def system_prefers_reduced_motion() -> bool:
 
 class Settings(QObject):
     appearanceChanged = Signal()
+    paletteChanged = Signal()
     textScaleChanged = Signal()
     animationsChanged = Signal()
     languageChanged = Signal()
@@ -56,6 +58,12 @@ class Settings(QObject):
         super().__init__(parent)
         p = prefs.load()
         self._appearance = p.get("appearance") if p.get("appearance") in APPEARANCES else "system"
+        self._palette = p.get("palette") if p.get("palette") in palettes.PALETTES else "default"
+        self._flavor = p.get("catppuccin_flavor") if p.get("catppuccin_flavor") in palettes.DARK_FLAVORS \
+            else "mocha"
+        self._accent = p.get("catppuccin_accent") if p.get("catppuccin_accent") in palettes.ACCENTS \
+            else "mauve"
+        self._tokens = palettes.palette_tokens(self._palette, self._flavor, self._accent)
         self._text_scale = p.get("text_scale") if p.get("text_scale") in TEXT_SCALES else "normal"
         self._animations = bool(p.get("animations", True))
         self._language = p.get("language") if p.get("language") in SUPPORTED_LANGUAGES else "fr"
@@ -75,6 +83,31 @@ class Settings(QObject):
             self.appearanceChanged.emit()
 
     appearance = Property(str, _get_appearance, _set_appearance, notify=appearanceChanged)
+
+    # -- colour palette (gui_qt/palettes.py) -----------------------------------
+    def _set_pref(self, attr, key, value, allowed):
+        if value in allowed and value != getattr(self, attr):
+            setattr(self, attr, value)
+            prefs.set_key(key, value)
+            self._tokens = palettes.palette_tokens(self._palette, self._flavor, self._accent)
+            self.paletteChanged.emit()
+
+    palette = Property(str, lambda self: self._palette,
+                       lambda self, v: self._set_pref("_palette", "palette", v, palettes.PALETTES),
+                       notify=paletteChanged)
+    catppuccinFlavor = Property(str, lambda self: self._flavor,
+                                lambda self, v: self._set_pref("_flavor", "catppuccin_flavor", v,
+                                                               palettes.DARK_FLAVORS),
+                                notify=paletteChanged)
+    catppuccinAccent = Property(str, lambda self: self._accent,
+                                lambda self, v: self._set_pref("_accent", "catppuccin_accent", v,
+                                                               palettes.ACCENTS),
+                                notify=paletteChanged)
+    # Theme.qml's tokens in light / dark mode ({} = the app's own design)
+    paletteLight = Property("QVariantMap", lambda self: dict(self._tokens[0]), notify=paletteChanged)
+    paletteDark = Property("QVariantMap", lambda self: dict(self._tokens[1]), notify=paletteChanged)
+    accentSwatches = Property("QVariantMap", lambda self: {k: list(v) for k, v in palettes.SWATCHES.items()},
+                              constant=True)
 
     # -- text size ----------------------------------------------------------
     def _get_text_scale(self):

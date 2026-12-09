@@ -37,16 +37,11 @@ Item {
             width: flick.width - 64
             spacing: 20
 
-            RowLayout {
+            PageHeader {
                 Layout.fillWidth: true
-                spacing: 16
-                PageHeader {
-                    Layout.fillWidth: true
-                    title: qsTr("Personnaliser")
-                    subtitle: qsTr("L'apparence du menu au démarrage de la clé, et les réglages de l'appli.")
-                }
+                title: qsTr("Personnaliser")
+                subtitle: qsTr("L'apparence du menu au démarrage de la clé, et les réglages de l'appli.")
                 Segmented {
-                    Layout.alignment: Qt.AlignBottom
                     accessibleName: qsTr("Sections")
                     itemHeight: 36
                     value: root.tab
@@ -84,16 +79,23 @@ Item {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         color: Theme.muted
-                        text: qsTr("Sans thème, Ventoy affiche son menu de base. Pars du thème d'exemple de Ventoy, ou importe un thème que tu as trouvé (.zip).")
+                        text: qsTr("Sans thème, Ventoy affiche son menu de base. Choisis un des thèmes prêts à l'emploi ou pars de zéro, prends le thème d'exemple de Ventoy, ou importe un thème que tu as trouvé (.zip).")
                     }
-                    RowLayout {
+                    Flow {
                         visible: themeEditor.hasDrive
+                        Layout.fillWidth: true
                         spacing: 10
                         AppButton {
                             kind: "primary"
+                            iconName: "brush"
+                            enabled: themeEditor.busy === ""
+                            text: qsTr("Choisir un thème")
+                            onClicked: gallery.open()
+                        }
+                        AppButton {
                             iconName: themeEditor.busy === "creating" ? "" : "plus"
                             enabled: themeEditor.busy === ""
-                            text: themeEditor.busy === "creating" ? qsTr("Création…") : qsTr("Créer un thème de départ")
+                            text: themeEditor.busy === "creating" ? qsTr("Création…") : qsTr("Thème d'exemple de Ventoy")
                             onClicked: themeEditor.createTheme()
                         }
                         AppButton {
@@ -105,13 +107,17 @@ Item {
                 }
             }
 
-            // toolbar
-            RowLayout {
+            // toolbar (wraps on narrow windows)
+            Flow {
                 visible: root.tab === "boot" && themeEditor.hasTheme
                 Layout.fillWidth: true
                 spacing: 10
-                Icon { name: "folder"; size: 16; color: Theme.muted }
-                UiText { text: themeEditor.themeDir; mono: true; px: 12 }
+                RowLayout {
+                    height: 32
+                    spacing: 10
+                    Icon { name: "folder"; size: 16; color: Theme.muted }
+                    UiText { text: themeEditor.themeDir; mono: true; px: 12 }
+                }
                 Rectangle {
                     visible: themeEditor.changeCount > 0
                     implicitHeight: 22
@@ -127,7 +133,6 @@ Item {
                         text: themeEditor.changeCount === 1 ? qsTr("1 modification") : qsTr("%1 modifications").arg(themeEditor.changeCount)
                     }
                 }
-                Item { Layout.fillWidth: true }
                 AppButton {
                     visible: themeEditor.changeCount > 0
                     kind: "ghost"
@@ -135,6 +140,7 @@ Item {
                     text: qsTr("Annuler les modifications")
                     onClicked: themeEditor.revert()
                 }
+                AppButton { implicitHeight: 32; iconName: "brush"; text: qsTr("Changer de thème"); enabled: themeEditor.busy === ""; onClicked: gallery.open() }
                 AppButton { implicitHeight: 32; iconName: "upload"; text: qsTr("Importer un thème (.zip)"); onClicked: importDialog.open() }
                 AppButton { implicitHeight: 32; iconName: "share"; text: qsTr("Exporter"); onClicked: exportDialog.open() }
                 AppButton {
@@ -163,11 +169,10 @@ Item {
                     spacing: 12
                     Accessible.role: Accessible.Grouping
                     Accessible.name: qsTr("Aperçu du menu de démarrage")
-                    RowLayout {
+                    Flow {
                         Layout.fillWidth: true
                         spacing: 8
                         Segmented {
-                            Layout.minimumWidth: 0
                             accessibleName: qsTr("Résolution de l'aperçu")
                             itemHeight: 30
                             value: themeEditor.resolution
@@ -178,8 +183,7 @@ Item {
                             ]
                             onPicked: (v) => themeEditor.resolution = v
                         }
-                        Item { Layout.fillWidth: true }
-                        UiText { text: qsTr("Tester"); px: 12; color: Theme.muted }
+                        UiText { text: qsTr("Tester"); px: 12; color: Theme.muted; height: 32; verticalAlignment: Text.AlignVCenter }
                         IconButton { size: 32; iconName: "chevronUp"; label: qsTr("Flèche haut"); onClicked: themeEditor.moveSelection(-1) }
                         IconButton { size: 32; iconName: "chevronDown"; label: qsTr("Flèche bas"); onClicked: themeEditor.moveSelection(1) }
                         CheckBox {
@@ -385,6 +389,43 @@ Item {
                             }
                         }
 
+                        // what the theme expects but lacks: a plain set in one click
+                        Rectangle {
+                            visible: root.d.canDefault === true
+                            Layout.fillWidth: true
+                            implicitHeight: defCol.implicitHeight + 24
+                            radius: 12
+                            color: Theme.warnsoft
+                            border.color: Theme.warnline
+                            ColumnLayout {
+                                id: defCol
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.top: parent.top
+                                anchors.margins: 12
+                                spacing: 8
+                                UiText {
+                                    Layout.fillWidth: true
+                                    wrapMode: Text.WordWrap
+                                    px: 13
+                                    text: (root.d.missing || 0) > 0
+                                          ? ((root.d.missing === 1 ? qsTr("1 image manquante") : qsTr("%1 images manquantes").arg(root.d.missing))
+                                             + qsTr(" : Ventoy affichera cet élément sans image."))
+                                          : qsTr("Cet élément n'a pas encore d'image.")
+                                }
+                                AppButton {
+                                    Layout.fillWidth: true
+                                    Layout.minimumWidth: 0
+                                    implicitHeight: 32
+                                    iconName: "plus"
+                                    text: qsTr("Installer un jeu par défaut")
+                                    ToolTip.visible: hovered
+                                    ToolTip.text: qsTr("Des images sobres, à remplacer quand tu veux. Rien n'est écrit sur la clé avant « Enregistrer ».")
+                                    onClicked: themeEditor.installDefaults()
+                                }
+                            }
+                        }
+
                         // drop zone
                         Rectangle {
                             visible: root.d.id !== "title" && root.d.id !== "hotkeys" && root.d.id !== "scrollbar" && root.d.id !== "countdown"
@@ -540,6 +581,80 @@ Item {
                             { value: "dark", label: qsTr("Sombre") }
                         ]
                         onPicked: (v) => settings.appearance = v
+                    }
+                }
+                SettingRow {
+                    Layout.fillWidth: true
+                    iconName: "brush"
+                    title: qsTr("Couleurs")
+                    hint: settings.palette === "catppuccin" ? qsTr("Catppuccin : Latte en mode clair") : qsTr("Les couleurs d'origine de l'appli")
+                    Segmented {
+                        accessibleName: qsTr("Couleurs")
+                        value: settings.palette
+                        options: [
+                            { value: "default", label: qsTr("Défaut") },
+                            { value: "catppuccin", label: "Catppuccin" }
+                        ]
+                        onPicked: (v) => settings.palette = v
+                    }
+                }
+                SettingRow {
+                    Layout.fillWidth: true
+                    visible: settings.palette === "catppuccin"
+                    iconName: "moon"
+                    title: qsTr("Variante sombre")
+                    hint: qsTr("Utilisée en mode sombre")
+                    Segmented {
+                        accessibleName: qsTr("Variante sombre")
+                        value: settings.catppuccinFlavor
+                        options: [
+                            { value: "frappe", label: "Frappé" },
+                            { value: "macchiato", label: "Macchiato" },
+                            { value: "mocha", label: "Mocha" }
+                        ]
+                        onPicked: (v) => settings.catppuccinFlavor = v
+                    }
+                }
+                SettingRow {
+                    Layout.fillWidth: true
+                    visible: settings.palette === "catppuccin"
+                    iconName: "spark"
+                    title: qsTr("Couleur d'accent")
+                    hint: qsTr("Boutons, liens et sélection")
+                    Row {
+                        spacing: 6
+                        Accessible.role: Accessible.Grouping
+                        Accessible.name: qsTr("Couleur d'accent")
+                        Repeater {
+                            model: [
+                                { value: "mauve", label: qsTr("Mauve") }, { value: "blue", label: qsTr("Bleu") },
+                                { value: "teal", label: qsTr("Turquoise") }, { value: "green", label: qsTr("Vert") },
+                                { value: "peach", label: qsTr("Pêche") }, { value: "pink", label: qsTr("Rose") },
+                                { value: "lavender", label: qsTr("Lavande") }
+                            ]
+                            delegate: AbstractButton {
+                                id: sw
+                                required property var modelData
+                                readonly property bool on: settings.catppuccinAccent === modelData.value
+                                width: 28; height: 28
+                                hoverEnabled: true
+                                focusPolicy: Qt.StrongFocus
+                                checkable: true
+                                checked: on
+                                Accessible.role: Accessible.RadioButton
+                                Accessible.name: modelData.label
+                                ToolTip.visible: hovered
+                                ToolTip.text: modelData.label
+                                onClicked: settings.catppuccinAccent = modelData.value
+                                background: Rectangle {
+                                    radius: 14
+                                    color: settings.accentSwatches[sw.modelData.value][Theme.dark ? 1 : 0]
+                                    border.width: sw.on || sw.visualFocus ? 3 : 1
+                                    border.color: sw.visualFocus ? Theme.focus : sw.on ? Theme.text : Theme.border
+                                }
+                                contentItem: Item {}
+                            }
+                        }
                     }
                 }
                 SettingRow {
@@ -734,4 +849,6 @@ Item {
             }
         }
     }
+
+    ThemeGalleryDialog { id: gallery; parent: Overlay.overlay }
 }

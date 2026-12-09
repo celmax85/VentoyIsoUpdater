@@ -88,8 +88,6 @@ def suggest_dest_folder(mount_point: str, distro_cfg: dict, iso_entries: list) -
        the distro
     """
     distro_id = distro_cfg.get("id", "")
-    distro_name = _safe_folder_name(distro_cfg.get("name", distro_id))
-    category = distro_cfg.get("category", "linux")
 
     # 1. Look for an existing folder for this distro among the ISOs already present
     for entry in iso_entries:
@@ -97,6 +95,16 @@ def suggest_dest_folder(mount_point: str, distro_cfg: dict, iso_entries: list) -
             candidate = os.path.join(mount_point, entry.folder.lstrip("/"))
             if os.path.isdir(candidate):
                 return candidate
+
+    return canonical_dest_folder(mount_point, distro_cfg)
+
+
+def canonical_dest_folder(mount_point: str, distro_cfg: dict) -> str:
+    """The folder the current way of organizing a drive puts this distro's
+    ISOs in: <category>/<distro name>/ (see core.drive_layout, which moves
+    older drives to it)."""
+    distro_name = _safe_folder_name(distro_cfg.get("name", distro_cfg.get("id", "")))
+    category = distro_cfg.get("category", "linux")
 
     # 2. Category folder: reuse an existing one, otherwise the default name
     # (the download step creates it)
