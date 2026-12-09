@@ -199,3 +199,74 @@ def test_preview_and_resolution(drive):
     assert (img.width(), img.height()) == (1280, 720)
     ed.resolution = "bogus"
     assert ed.resolution == "1920x1080"
+
+
+def test_install_a_default_set_for_missing_pictures(drive):
+    """"N manquants" always comes with a way out: a plain set of pictures,
+    staged like any change (the countdown had neither drop zone nor slicing)."""
+    theme = drive / "ventoy" / "theme"
+    for f in theme.glob("progress_highlight_*.png"):
+        f.unlink()
+    ed = editor_for(drive)
+    ed.select("countdown")
+    d = ed.detail
+    assert d["canDefault"] and d["missing"] == 9
+    assert {e["id"]: e["status"] for e in ed.elements}["countdown"] == "missing"
+    msgs = []
+    ed.message.connect(lambda k, t: msgs.append(t))
+    ed.installDefaults()
+    assert msgs == ["defaults:9"] and ed.changeCount == 1
+    assert not ed.detail["canDefault"] and ed.detail["missing"] == 0
+    assert {e["id"]: e["status"] for e in ed.elements}["countdown"] == "complete"
+    assert not (theme / "progress_highlight_c.png").exists()      # nothing written before saving
+    ed.save()
+    for _ in range(3):
+        wait_for_tasks()
+    assert (theme / "progress_highlight_c.png").exists()
+    assert (theme / "progress_bar_c.png").read_bytes()            # existing pieces kept
+
+
+def test_default_set_for_a_box_without_pictures(drive):
+    theme = drive / "ventoy" / "theme"
+    for f in theme.glob("terminal_box_*.png"):
+        f.unlink()
+    ed = editor_for(drive)
+    ed.select("terminal")
+    assert ed.detail["canDefault"] and ed.detail["okCount"] == 0
+    ed.installDefaults()
+    assert "terminal-box" in ed._doc.text and ed.detail["okCount"] == 9
+    ed.select("fonts")
+    assert not ed.detail["canDefault"]
+
+
+def test_theme_files_found_whatever_their_case(tmp_path):
+    from core import grub_theme as gt
+    os.makedirs(tmp_path / "Icons")
+    (tmp_path / "Icons" / "Clonezilla.png").write_bytes(b"x")
+    assert gt.find_file(str(tmp_path), "icons/clonezilla.png").endswith("Clonezilla.png")
+    assert gt.find_file(str(tmp_path), "icons/gparted.png") == ""
+
+
+# --- ready-made themes (core/grub_presets.py) -------------------------------------------
+
+def test_every_preset_is_a_complete_theme():
+    from core import grub_presets as gp
+    from core import grub_theme as gt
+    assert len(gp.PRESETS) >= 5 and gp.PRESET_IDS[-1] == "blank"
+    for pid in gp.PRESET_IDS:
+        text, files = gp.build(pid, 640, 360)
+        doc = gt.ThemeDoc(text)
+        assert doc.boot_menu() is not None and doc.timeout_bar() is not None, pid
+        exists = lambda path: os.path.basename(path) in {os.path.basename(f) for f in files}
+        for eid in gt.ELEMENT_IDS:
+            if eid in ("icons", "fonts"):
+                continue
+            status, missing = gt.element_status(doc, "/nonexistent", eid, exists=exists,
+                                                icon_classes=(), fonts=[])
+            assert missing == 0, (pid, eid, status)
+        assert all(data[:8] == b"\x89PNG\r\n\x1a\n" for data in files.values())
+        if pid == "blank":
+            assert files == {}
+        else:
+            assert "background.png" in files and "Unifont" in text
+        assert gp.preview(pid, [("a.iso", "icons/x.png")], out_w=160, W=640, H=360).size == (160, 90)

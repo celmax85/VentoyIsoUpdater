@@ -30,6 +30,10 @@ _DEFAULTS: dict = {
     "auto_resume": True,            # retry downloads cut by the network
     "sound_done": True,             # short sound when a download is ready
     "sound_error": True,            # discreet sound on errors
+    "layout_dismissed": {},         # drive id -> app version whose "update the drive" was declined
+    "palette": "default",           # "default" or "catppuccin"
+    "catppuccin_flavor": "mocha",   # dark flavour: "frappe", "macchiato" or "mocha" (light = Latte)
+    "catppuccin_accent": "mauve",   # accent colour of the Catppuccin palette
 }
 
 

@@ -14,7 +14,7 @@ from typing import Callable, Optional
 from PySide6.QtCore import Property, QFileSystemWatcher, QObject, QUrl, Signal, Slot
 
 from core import profiles as core_profiles
-from core.version_checker import MANUAL_CHECKERS, fetch_all_versions
+from core.version_checker import fetch_all_versions, is_manual
 from gui_qt.bridge.listmodel import DictListModel
 from gui_qt.bridge.workers import run_task
 
@@ -212,7 +212,7 @@ class ProfileManager(QObject):
                 "status": s.status if s else "unknown",
                 "localVersion": local or "", "target": (s.target if s else None) or "",
                 "sizeBytes": float(size), "busy": busy.get(it.distro_id, ""),
-                "manual": cfg.get("checker") in MANUAL_CHECKERS,
+                "manual": is_manual(cfg),
                 "supportsLts": core_profiles.supports_lts(it.distro_id),
                 "pinTo": it.version or local or latest.get(it.distro_id, ""),
             })
@@ -348,7 +348,7 @@ class ProfileManager(QObject):
         st = self._statuses(prof) if prof is not None else None
         busy = self._busy()
         todo = [s for s in st or [] if s.status != "conform" and s.item.distro_id not in busy
-                and self._cfg(s.item.distro_id).get("checker") not in MANUAL_CHECKERS]
+                and not is_manual(self._cfg(s.item.distro_id))]
         latest_updates = [s for s in todo if s.status == "outdated" and s.item.rule == "latest"]
         if latest_updates and self._session is not None:
             # one request: the session checks the free space for all of them at once
@@ -363,7 +363,7 @@ class ProfileManager(QObject):
     def _fix(self, s):
         d = s.item.distro_id
         cfg = self._cfg(d)
-        if cfg.get("checker") in MANUAL_CHECKERS:
+        if is_manual(cfg):
             if self.add_isos is not None:
                 self.add_isos.openHomepage(d)
             return

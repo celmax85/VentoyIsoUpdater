@@ -24,7 +24,7 @@ from PySide6.QtGui import QDesktopServices
 
 from core import profiles as core_profiles
 from core.iso_manager import SUPPORTED_CHECKSUMS, get_download_path, suggest_dest_folder
-from core.version_checker import MANUAL_CHECKERS, fetch_all_versions, fetch_latest
+from core.version_checker import fetch_all_versions, fetch_latest, is_manual
 from gui_qt.bridge.listmodel import DictListModel
 from gui_qt.bridge.session import parse_size_hint
 from gui_qt.bridge.workers import run_task
@@ -37,9 +37,12 @@ MB = 1024 ** 2
 
 
 class DistroListModel(DictListModel):
+    # editions: the other desktops of the same system (data/distros.json
+    # "families"), chosen after "+ Ajouter": [{distroId, labelFr, labelEn,
+    # onDrive, addState, isDefault}], [] for a system with a single edition
     ROLES = ("distroId", "name", "summaryFr", "summaryEn", "level", "category", "arch",
              "sizeBytes", "logo", "color", "onDrive", "addState", "manual", "homepage",
-             "version", "versionState")
+             "version", "versionState", "editions")
 
 
 class SelectionItemModel(DictListModel):
@@ -61,9 +64,10 @@ def fold(text: str) -> str:
 
 
 def matches(cfg: dict, query: str) -> bool:
-    """Search over name, id, category and summaries; every word must match."""
+    """Search over name, id, category, summaries and edition (desktop);
+    every word must match."""
     hay = fold(" ".join([cfg.get("name", ""), cfg.get("id", "").replace("_", " "), cfg.get("category", ""),
-                         *(cfg.get("summary") or {}).values()]))
+                         *(cfg.get("summary") or {}).values(), *(cfg.get("edition") or {}).values()]))
     return all(word in hay for word in fold(query).split())
 
 
@@ -86,6 +90,8 @@ class AddIsos(QObject):
         db = catalog.db
         self._distros = [d for d in db.get("distros", []) if "id" in d]
         self._by_id = {d["id"]: d for d in self._distros}
+        # families: one card per system, its desktops chosen after "+ Ajouter"
+        self._families = {f["id"]: f for f in db.get("families", []) if f.get("id")}
         self._needs = [n for n in db.get("needs", []) if n.get("items")]
         self._selections = [s for s in db.get("selections", []) if s.get("items")]
         self._need = self._needs[0]["id"] if self._needs else ""
@@ -139,7 +145,7 @@ class AddIsos(QObject):
         return out
 
     def _manual(self, cfg: dict) -> bool:
-        return cfg.get("checker") in MANUAL_CHECKERS
+        return is_manual(cfg)
 
     def _size(self, cfg: dict, info=None) -> float:
         size = parse_size_hint(info.size_hint) if info is not None and info.size_hint else 0
@@ -152,11 +158,59 @@ class AddIsos(QObject):
             return "none"
         return ""
 
+    # -- families (one card per system, the desktop picked after "+ Ajouter") ------------
+    def _editions_of(self, cfg: dict) -> list:
+        """The catalogue entries of cfg's family, same architecture, in
+        catalogue order ([cfg] for a system without editions)."""
+        fid = cfg.get("family")
+        if not fid or fid not in self._families:
+            return [cfg]
+        arch = cfg.get("checker_arch", "amd64")
+        return [d for d in self._distros
+                if d.get("family") == fid and d.get("checker_arch", "amd64") == arch] or [cfg]
+
+    def _representative(self, cfg: dict) -> dict:
+        """The entry a family's card stands for: the family's default edition."""
+        fam = self._families.get(cfg.get("family") or "")
+        if fam is None:
+            return cfg
+        default = self._by_id.get(fam.get("default", ""))
+        if default is None or default.get("checker_arch", "amd64") != cfg.get("checker_arch", "amd64"):
+            return cfg
+        return default
+
+    def _one_per_family(self, cfgs, keep_given: bool = False) -> list:
+        """One entry per family, at the place of its first member. The card
+        stands for the family's default edition, or (keep_given: the needs'
+        suggestions) for the edition the list names."""
+        out, seen = [], set()
+        for cfg in cfgs:
+            fid = cfg.get("family")
+            if fid and fid in self._families:
+                key = (fid, cfg.get("checker_arch", "amd64"))
+                if key in seen:
+                    continue
+                seen.add(key)
+                cfg = cfg if keep_given else self._representative(cfg)
+            out.append(cfg)
+        return out
+
     def _row(self, cfg: dict, on_drive: set, states: dict) -> dict:
         summary = cfg.get("summary") or {}
         info = self._latest_info.get(cfg["id"])
+        editions = self._editions_of(cfg)
+        fam = self._families.get(cfg.get("family") or "") if len(editions) > 1 else None
+        eds = []
+        if fam is not None:
+            for d in editions:
+                label = d.get("edition") or {}
+                eds.append({"distroId": d["id"], "labelFr": label.get("fr", d.get("name", d["id"])),
+                            "labelEn": label.get("en", label.get("fr", d.get("name", d["id"]))),
+                            "onDrive": d["id"] in on_drive, "addState": states.get(d["id"], ""),
+                            "isDefault": d["id"] == cfg["id"]})
         return {
-            "distroId": cfg["id"], "name": cfg.get("name", cfg["id"]),
+            "distroId": cfg["id"],
+            "name": fam.get("name", cfg.get("name", cfg["id"])) if fam else cfg.get("name", cfg["id"]),
             "summaryFr": summary.get("fr", ""), "summaryEn": summary.get("en", summary.get("fr", "")),
             "level": cfg.get("level", ""), "category": cfg.get("category", ""),
             "arch": cfg.get("checker_arch", "amd64"),
@@ -167,32 +221,72 @@ class AddIsos(QObject):
             "homepage": cfg.get("homepage", ""),
             "version": (info.version or "") if info is not None else "",
             "versionState": self._version_state(cfg["id"]),
+            "editions": eds,
         }
+
+    @Slot(str, result="QVariantMap")
+    def detailsOf(self, distro_id):
+        """Everything the detail window of a catalogue card shows: the whole
+        description, its editions (desktops), the ISOs of this system already
+        on the drive. The published versions come from loadVersions()."""
+        cfg = self._by_id.get(distro_id)
+        if cfg is None:
+            return {}
+        on_drive = self._on_drive()
+        row = self._row(cfg, on_drive, self._states())
+        editions = self._editions_of(cfg)
+        ids = {d["id"] for d in editions} | {cfg["id"]}
+        installed = []
+        if self.session is not None:
+            for r in self.session.model.rows():
+                if r["distroId"] in ids:
+                    installed.append({
+                        "distroId": r["distroId"], "name": r["name"], "filename": r["filename"],
+                        "folder": r.get("folder", ""), "version": r["localVersion"],
+                        "latestVersion": r["latestVersion"], "status": r["status"],
+                        "sizeBytes": r["sizeBytes"], "integrity": r["integrity"]})
+        info = self._latest_info.get(cfg["id"])
+        edition = cfg.get("edition") or {}
+        row.update({
+            "editionFr": edition.get("fr", ""), "editionEn": edition.get("en", edition.get("fr", "")),
+            "familyName": row["name"], "installed": installed,
+            "needs": list(cfg.get("needs") or []),
+            "latestVersion": (info.version or "") if info is not None else "",
+            "manualVerifyUrl": cfg.get("homepage", "") if self._manual(cfg) else "",
+        })
+        return row
 
     @Slot()
     def refresh(self):
         need = next((n for n in self._needs if n["id"] == self._need), None)
         ids = need["items"] if need else []
         if self._query.strip():
-            found = [d for d in self._distros if matches(d, self._query)]
-            found.sort(key=lambda d: (not d.get("name", "").lower().startswith(self._query.lower().strip()),
-                                      d.get("name", "").lower()))
+            found = self._one_per_family(d for d in self._distros if matches(d, self._query))
+            found.sort(key=lambda d: (not self._card_name(d).lower().startswith(self._query.lower().strip()),
+                                      self._card_name(d).lower()))
         else:
             found = []
         if self._active:      # before building the rows: they show "loading" at once
             self._want_latest(ids + [d["id"] for d in found[:PREFETCH]])
         on_drive, states = self._on_drive(), self._states()
-        self._set(self._suggestions, [self._row(self._by_id[i], on_drive, states)
-                                      for i in ids if i in self._by_id])
+        self._set(self._suggestions, [self._row(d, on_drive, states) for d in self._one_per_family(
+            [self._by_id[i] for i in ids if i in self._by_id], keep_given=True)])
         self._set(self._results, [self._row(d, on_drive, states) for d in found[:40]])
-        cat = [d for d in self._distros
-               if (not self._category or d.get("category") == self._category)
-               and d.get("checker_arch", "amd64") == self._arch]
-        cat.sort(key=lambda d: d.get("name", "").lower())
+        cat = self._one_per_family(
+            d for d in self._distros
+            if (not self._category or d.get("category") == self._category)
+            and d.get("checker_arch", "amd64") == self._arch)
+        cat.sort(key=lambda d: self._card_name(d).lower())
         self._set(self._catalog_model, [self._row(d, on_drive, states) for d in cat])
         if self._sel_id:
             self._fill_selection()
         self.changed.emit()
+
+    def _card_name(self, cfg: dict) -> str:
+        fam = self._families.get(cfg.get("family") or "")
+        if fam is not None and len(self._editions_of(cfg)) > 1:
+            return fam.get("name", cfg.get("name", cfg["id"]))
+        return cfg.get("name", cfg["id"])
 
     @staticmethod
     def _set(model, rows):
@@ -277,7 +371,7 @@ class AddIsos(QObject):
         cfg = self._by_id.get(distro_id)
         if cfg is None or distro_id in self._fetching:
             return
-        if cfg.get("checker") in MANUAL_CHECKERS:
+        if is_manual(cfg):
             self.openHomepage(distro_id)
             return
         if self._drive() is None:
@@ -661,7 +755,8 @@ class AddIsos(QObject):
     arch = Property(str, _get_arch, _set_arch, notify=changed)
 
     def _get_count(self):
-        return len(self._distros)
+        """Systems in the catalogue, a system's desktops counting once."""
+        return len(self._one_per_family(self._distros))
 
     distroCount = Property(int, _get_count, constant=True)
 

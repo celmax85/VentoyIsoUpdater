@@ -81,6 +81,24 @@ When a distribution qualifies:
    `amd64`/`x86_64`), otherwise an ARM64 ISO on the drive is recognized
    as the x86_64 one.
 
+### Desktop editions (families)
+
+When a distribution ships the same system with several desktops (Ubuntu
+and its flavours, Fedora spins, Linux Mint Cinnamon/MATE/Xfce…), each
+desktop keeps its own entry (own checker variant, patterns, profile id),
+but "Add ISOs" shows **one card** for them and asks for the desktop after
+"+ Add". To group entries:
+
+1. Add (or reuse) a family in the top-level `"families"` list of
+   `data/distros.json`: `{"id": "manjaro", "name": "Manjaro", "default":
+   "manjaro_kde"}` — `default` is the edition the card's version, size and
+   summary come from.
+2. On each member entry, set `"family": "<id>"` and an `"edition"` label
+   in both languages (`{"fr": "KDE Plasma", "en": "KDE Plasma"}`).
+
+Only group desktops of the same product: a server edition, a hardware
+build (Pop!_OS NVIDIA) or an ARM64 entry keeps its own card.
+
 ## Tests
 
 ```bash

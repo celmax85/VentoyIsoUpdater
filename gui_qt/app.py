@@ -29,7 +29,7 @@ from gui_qt.bridge.addisos import AddIsos
 from gui_qt.bridge.creator import DriveCreator
 from gui_qt.bridge.search import Search
 from gui_qt.sounds import Sounds
-from gui_qt.bridge.theme_editor import ThemeEditor, ThemePreviewProvider
+from gui_qt.bridge.theme_editor import PresetPreviewProvider, ThemeEditor, ThemePreviewProvider
 from gui_qt.bridge.downloads import DownloadQueue
 from gui_qt.bridge.drives import DriveManager
 from gui_qt.bridge.profiles import ProfileManager
@@ -48,14 +48,9 @@ FONT_FILES = (
 
 
 def read_app_version() -> str:
-    """Version from pyproject.toml (single source of truth)."""
-    try:
-        import tomllib
-
-        with open(os.path.join(BASE_DIR, "pyproject.toml"), "rb") as f:
-            return tomllib.load(f)["project"]["version"]
-    except Exception:
-        return "2.0.1"
+    """The application's version (core/version.py, kept equal to pyproject.toml)."""
+    from core.version import APP_VERSION
+    return APP_VERSION
 
 
 def load_fonts() -> list[str]:
@@ -165,6 +160,7 @@ class Application:
         ctx.setContextProperty("search", self.search)
         ctx.setContextProperty("sounds", self.sounds)
         self.engine.addImageProvider("themepreview", ThemePreviewProvider(self.theme_editor))
+        self.engine.addImageProvider("themepreset", PresetPreviewProvider(self.theme_editor))
         ctx.setContextProperty("appVersion", self.app.applicationVersion())
         ctx.setContextProperty("assetsUrl", QUrl.fromLocalFile(ASSETS_DIR + os.sep).toString())
         self.settings.languageChanged.connect(self._on_language_changed)

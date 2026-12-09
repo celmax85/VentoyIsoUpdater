@@ -7,11 +7,11 @@ A desktop app (PySide6 / Qt Quick) for managing Ventoy USB keys: checks for ISO 
 ## Features
 
 - **Automatic detection** of mounted Ventoy drives (Linux and Windows)
-- **Version checking** across 65 distribution checkers (124 registered variants: editions, architectures) — Ubuntu, Fedora, Debian, Arch, TrueNAS, Proxmox, etc. x86_64 is the priority target; 13 distros that publish a genuine, generic ARM64 ISO (not a device-specific SBC image) get a separate, clearly labeled "(ARM64)" entry — see the supported distributions list below.
+- **Version checking** across 64 distribution checkers (123 registered variants: editions, architectures) — Ubuntu, Fedora, Debian, Arch, TrueNAS, Proxmox, etc. x86_64 is the priority target; 13 distros that publish a genuine, generic ARM64 ISO (not a device-specific SBC image) get a separate, clearly labeled "(ARM64)" entry — see the supported distributions list below.
 - **ISO downloads** with a progress bar and **real checksum verification** (SHA256/SHA512/MD5/SHA1, whichever the upstream source publishes — not just a checkbox)
 - **Version browser**: pick a specific version to download
 - **Automatic `ventoy.json` updates**: new folders are registered as `menu_class` entries
-- **Add ISOs by need** ("Repair a PC", "Try Linux", "Install Windows"…), with ready-made selections and a search across the 124 distributions
+- **Add ISOs by need** ("Repair a PC", "Try Linux", "Install Windows"…), with ready-made selections and a search across the 123 distributions
 - **Create a Ventoy drive** from a blank USB key in a guided four-step wizard
 - **Profiles**: the list of ISOs a drive should always carry (latest version, latest LTS or a pinned version), compared against the drive and fixed in one click; exported as a small `.ventoyprofile` file
 - **Boot menu editor**: live preview of the Ventoy GRUB2 theme at several resolutions, click an element to edit it (background, title, menu frame and its nine-slice images, selection, icons, countdown, fonts…), theme import/export as `.zip`, saved to the drive with a `.bak` backup
@@ -48,7 +48,7 @@ python main.py
 # → dist/linux/VentoyIsoUpdater  (single executable, ~95 MB)
 ```
 
-This script bundles Python, Qt (the QML interface, its plugins, the fonts, sounds and logos) and the 65 `sources/` checkers directly into the binary; the PyInstaller options live in `tools/build.py`, shared with `build.bat`. At runtime it only depends on universal system libraries (`libc`, `libz`, OpenGL/EGL, fontconfig), not on an installed Qt. It therefore runs as-is on most recent x86_64 distributions regardless of which one it was built on (the only real constraint is the `glibc` version: a binary built on a very recent distro may refuse to start on a much older one — standard practice for any Linux packaging, not a limitation of this project).
+This script bundles Python, Qt (the QML interface, its plugins, the fonts, sounds and logos) and the 64 `sources/` checkers directly into the binary; the PyInstaller options live in `tools/build.py`, shared with `build.bat`. At runtime it only depends on universal system libraries (`libc`, `libz`, OpenGL/EGL, fontconfig), not on an installed Qt. It therefore runs as-is on most recent x86_64 distributions regardless of which one it was built on (the only real constraint is the `glibc` version: a binary built on a very recent distro may refuse to start on a much older one — standard practice for any Linux packaging, not a limitation of this project).
 
 **The produced binary is unique and identical no matter which distribution format is chosen afterward** — `.deb`, `.rpm`, `.AppImage` are *not* separate builds, they're four different ways of packaging that same executable for each distro family's package manager:
 
@@ -114,7 +114,7 @@ VentoyIsoUpdater/
 │   ├── profiles.py          # Profiles and their comparison with a drive
 │   ├── i18n.py              # Translation of core's own messages
 │   └── preferences.py       # Persistent preferences
-├── sources/                 # Per-distro version checkers (65 files)
+├── sources/                 # Per-distro version checkers (64 files)
 │   ├── base.py               # BaseChecker ABC + VersionInfo
 │   ├── _checksum.py          # Checksum-fetching helpers (GNU/BSD)
 │   ├── _github.py            # GitHub releases helper
@@ -137,7 +137,7 @@ VentoyIsoUpdater/
 
 ## Supported distributions
 
-Ubuntu (+ Kubuntu/Xubuntu/Lubuntu/Ubuntu MATE/Budgie/Studio), Debian, LMDE, Fedora (Workstation/Server/KDE/Silverblue/Kinoite/Spins), Arch, Manjaro, EndeavourOS, CachyOS, Garuda (10 editions), Omarchy, Linux Mint, Pop!_OS, Zorin, elementary, deepin, openSUSE, Solus, Void Linux, Slackware, Gentoo, NixOS, MX Linux, antiX, Linux Lite, Peppermint, Q4OS, PCLinuxOS, Mageia, VanillaOS, SparkyLinux, Kali, Parrot, BlackArch, Qubes, Tails, Whonix, CentOS Stream, AlmaLinux, Rocky, Oracle Linux, TrueNAS SCALE, Univention UCS, Proxmox VE, pfSense, OPNsense, FreeBSD, OpenBSD, NetBSD, DragonFlyBSD, GhostBSD (3 editions), Bazzite, Nobara, Batocera, ChimeraOS, Lakka, Windows (official ISOs, manual verification), Hirens Boot CD, Clonezilla, GParted, SystemRescue, Memtest86+, Zentyal.
+Ubuntu (+ Kubuntu/Xubuntu/Lubuntu/Ubuntu MATE/Budgie/Studio), Debian, LMDE, Fedora (Workstation/Server/KDE/Silverblue/Kinoite/Spins), Arch, Manjaro, EndeavourOS, CachyOS, Garuda (10 editions), Linux Mint, Pop!_OS, Zorin, elementary, deepin, openSUSE, Solus, Void Linux, Slackware, Gentoo, NixOS, MX Linux, antiX, Linux Lite, Peppermint, Q4OS, PCLinuxOS, Mageia, VanillaOS, SparkyLinux, Kali, Parrot, BlackArch, Qubes, Tails, Whonix, CentOS Stream, AlmaLinux, Rocky, Oracle Linux, TrueNAS SCALE, Univention UCS, Proxmox VE, pfSense, OPNsense, FreeBSD, OpenBSD, NetBSD, DragonFlyBSD, GhostBSD (3 editions), Bazzite, Nobara, Batocera, ChimeraOS, Lakka, Windows 10/11 (official ISOs downloaded by hand, version and integrity checked against Microsoft's published hashes), Windows Server 2025/2022/2019 (evaluation ISOs, downloaded and renamed automatically), Hirens Boot CD, Clonezilla, GParted, SystemRescue, Memtest86+, Zentyal.
 
 Nearly all ISOs downloaded through the app are checksum-verified (SHA256, SHA512, MD5, or SHA1, depending on what each distribution publishes) — see `SECURITY.md` for details on what is and isn't covered.
 
