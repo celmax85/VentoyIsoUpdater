@@ -2840,9 +2840,10 @@
       "category": "tools",
       "filename_patterns": [
         "Hirens\\.BootCD\\.\\d+(?:\\.\\d+)*\\.iso",
-        "HBCD_PE_x64(?:_\\d+)?\\.iso"
+        "HBCD_PE_x64(?:_\\d+)?\\.iso",
+        "HBCD_PE_x64_v\\d+(?:\\.\\d+)*(?:_\\d+)?\\.iso"
       ],
-      "version_regex": "Hirens\\.BootCD\\.(\\d+(?:\\.\\d+)*)",
+      "version_regex": "(?:Hirens\\.BootCD\\.|HBCD_PE_x64_v)(\\d+(?:\\.\\d+)*)",
       "checker": "hirens",
       "checker_variant": null,
       "logo_filename": "hirens.png",

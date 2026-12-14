@@ -2,11 +2,16 @@
 Hiren's BootCD PE — Windows PE diagnostic/recovery tool.
 Source: https://www.hirensbootcd.org/download/
 
-The page publishes a single, unversioned file (HBCD_PE_x64.iso) with its
-exact size and hashes in a table; the version only appears in a heading
-("Hiren's BootCD PE x64 (v1.0.8) - ISO Content"). Downloads are saved as
-"Hirens.BootCD.<version>.iso" so the version stays readable on the drive,
-and a local HBCD_PE_x64.iso is identified by its size (see identify_local).
+The page links a single file (/files/HBCD_PE_x64.iso) with its exact size
+and SHA-256; the version appears in a heading. Two page layouts are read:
+  - up to v1.0.8: "Hiren's BootCD PE x64 (v1.0.8) - ISO Content" and a
+    <table> of <strong>label</strong> rows;
+  - from v2.0.0: "<h2>Hiren's BootCD PE x64 v2.0.0</h2>" and a <dl> of
+    <dt>label</dt><dd>value</dd> (size written "4,146,921,472 bytes"); the
+    link then redirects to a mirror as HBCD_PE_x64_v2.0.0.iso.
+Downloads are saved as "Hirens.BootCD.<version>.iso" so the version stays
+readable on the drive. A local HBCD_PE_x64_v<version>.iso carries its
+version; a plain HBCD_PE_x64.iso is identified by its size (identify_local).
 """
 import re
 import requests
@@ -15,13 +20,22 @@ from sources.base import BaseChecker, VersionInfo
 from core.logger import logger
 
 
-def _cell(text: str, label: str) -> Optional[str]:
-    """Value of the row `label` in the page's download table."""
-    m = re.search(
-        r"<strong>\s*" + label + r"\s*</strong>\s*</td>\s*<td[^>]*>(.*?)</td>",
-        text, re.IGNORECASE | re.DOTALL,
-    )
-    return re.sub(r"<[^>]+>", " ", m.group(1)).strip() if m else None
+_VERSION = r"(\d+(?:\.\d+)*)"
+# Local names that carry the version: ours, and the mirrors' (v2.0.0 on)
+_LOCAL_VERSION = re.compile(r"(?:Hirens\.BootCD\.|HBCD_PE_x64_v)" + _VERSION, re.IGNORECASE)
+
+
+def _cell(text: str, *labels: str) -> Optional[str]:
+    """Value of the first row named in `labels`, in the page's download
+    table (<strong>label</strong></td><td>value) or list (<dt>label</dt><dd>value)."""
+    for label in labels:
+        m = (re.search(r"<strong>\s*" + label + r"\s*</strong>\s*</td>\s*<td[^>]*>(.*?)</td>",
+                       text, re.IGNORECASE | re.DOTALL)
+             or re.search(r"<dt[^>]*>\s*" + label + r"\s*</dt>\s*<dd[^>]*>(.*?)</dd>",
+                          text, re.IGNORECASE | re.DOTALL))
+        if m:
+            return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", m.group(1))).strip()
+    return None
 
 
 class HirensChecker(BaseChecker):
@@ -45,25 +59,31 @@ class HirensChecker(BaseChecker):
             return []
 
     def _parse(self, text: str) -> list[VersionInfo]:
-        m = re.search(r'href="([^"]*?(?:Hirens\.BootCD\.[\d.]+|HBCD_PE_x64)\.iso)"', text, re.IGNORECASE)
+        m = re.search(r'href="([^"]*?(?:Hirens\.BootCD\.[\d.]+|HBCD_PE_x64(?:_v[\d.]+)?)\.iso)"',
+                      text, re.IGNORECASE)
         if not m:
             return []
         url = m.group(1)
         if not url.startswith("http"):
             url = self.BASE + "/" + url.lstrip("/")
 
-        v = (re.search(r"Hiren'?s BootCD PE x64 \(v([\d.]+)\)", text, re.IGNORECASE)
-             or re.search(r"Hirens\.BootCD\.([\d.]+)\.iso", url, re.IGNORECASE))
+        # "Hiren's BootCD PE x64 (v1.0.8)" (old page) or "... x64 v2.0.0" (new);
+        # the apostrophe may be written &#039; or &rsquo;
+        v = (re.search(r"Hiren(?:'|&#0?39;|&rsquo;|\u2019)?s BootCD PE x64\s*\(?\s*v" + _VERSION,
+                       text, re.IGNORECASE)
+             or _LOCAL_VERSION.search(url)
+             or _LOCAL_VERSION.search(_cell(text, "File ?name") or ""))
         if not v:
             return []
-        version = v.group(1).rstrip(".")
+        version = v.group(1)
 
         size_bytes = None
-        size_txt = _cell(text, "Filesize") or ""
-        sm = re.search(r"\((\d+)\s*bytes\)", size_txt)
+        size_txt = _cell(text, "File ?size") or ""
+        sm = re.search(r"\(([\d,.\s\u00a0]+?)\s*bytes\)", size_txt, re.IGNORECASE)
         if sm:
-            size_bytes = int(sm.group(1))
-        hm = re.search(r"\b([0-9a-fA-F]{64})\b", _cell(text, "ISO SHA-256") or "")
+            digits = re.sub(r"\D", "", sm.group(1))
+            size_bytes = int(digits) if digits else None
+        hm = re.search(r"\b([0-9a-fA-F]{64})\b", _cell(text, "ISO SHA-256", "SHA-256") or "")
 
         return [VersionInfo(
             version=version,
@@ -78,7 +98,7 @@ class HirensChecker(BaseChecker):
         )]
 
     def parse_local_version(self, filename: str) -> Optional[str]:
-        m = re.search(r"Hirens\.BootCD\.(\d+(?:\.\d+)*)", filename, re.IGNORECASE)
+        m = _LOCAL_VERSION.search(filename)
         return m.group(1) if m else None
 
     def identify_local(self, filename: str, size_bytes: int,

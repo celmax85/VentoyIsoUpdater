@@ -84,6 +84,52 @@ class TestHirens:
         assert res.status == status and res.iso.local_version == version
 
 
+# Page layout from v2.0.0: version in an <h2>, a <dl> list, size with commas,
+# and the link redirects to a mirror as HBCD_PE_x64_v2.0.0.iso
+HIRENS_PAGE_V2 = """
+<meta name="description" content="Download Hiren&#039;s BootCD PE x64: ISO size, SHA-256 checksum">
+<h2>Hiren's BootCD PE x64 v2.0.0</h2>
+<dl>
+<dt>File name</dt><dd class="dl-file-row"><a class="dl-file" href="/files/HBCD_PE_x64.iso"><code>HBCD_PE_x64_v2.0.0.iso</code></a></dd>
+<dt>File size</dt><dd>3.86 GB (4,146,921,472 bytes)</dd>
+<dt>SHA-256</dt><dd><span class="hash"><code id="sha256">16403cdecbb4450452fca4eb6e3aecd3ca5299a430bbac0c31df2e68a990e07c</code><button>Copy</button></span></dd>
+</dl>"""
+
+
+class TestHirensV2:
+    def latest(self):
+        with patch("sources.hirens.requests.get", return_value=response(HIRENS_PAGE_V2)):
+            return HirensChecker().get_latest_version()
+
+    def test_new_page_layout(self):
+        v = self.latest()
+        assert v.version == "2.0.0" and v.size_bytes == 4146921472
+        assert v.size_hint == "3.86 GB"
+        assert v.download_url == "https://www.hirensbootcd.org/files/HBCD_PE_x64.iso"
+        assert v.filename == "Hirens.BootCD.2.0.0.iso"
+        assert v.checksum == "16403cdecbb4450452fca4eb6e3aecd3ca5299a430bbac0c31df2e68a990e07c"
+
+    @pytest.mark.parametrize("name,version", [
+        ("HBCD_PE_x64_v2.0.0.iso", "2.0.0"),      # name the mirrors send
+        ("HBCD_PE_x64_v2.0.0_1.iso", "2.0.0"),    # downloaded twice
+        ("Hirens.BootCD.2.0.0.iso", "2.0.0"),
+    ])
+    def test_versioned_local_names(self, name, version):
+        e = iso(name, "hirens")
+        assert e.local_version == version
+        assert HirensChecker().parse_local_version(name) == version
+
+    @pytest.mark.parametrize("name,status", [
+        ("HBCD_PE_x64_v2.0.0.iso", UpdateStatus.UP_TO_DATE),
+        ("Hirens.BootCD.1.0.8.iso", UpdateStatus.OUTDATED),
+        ("HBCD_PE_x64.iso", UpdateStatus.OUTDATED),          # v1 size, unversioned name
+    ])
+    def test_status_against_v2(self, name, status):
+        e = iso(name, "hirens", 3291686912)
+        with patch("sources.hirens.requests.get", return_value=response(HIRENS_PAGE_V2)):
+            assert _check_one(e, DB).status == status
+
+
 # --- Memtest86+ --------------------------------------------------------------------
 
 def memtest_zip():
