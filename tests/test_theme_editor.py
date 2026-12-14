@@ -249,6 +249,70 @@ def test_theme_files_found_whatever_their_case(tmp_path):
 
 # --- ready-made themes (core/grub_presets.py) -------------------------------------------
 
+def _selection_box(files: dict, pattern="select_*.png"):
+    """(top, bottom, left/right piece height) of a selection box, as GRUB measures it."""
+    from PIL import Image
+    img = {part: Image.open(io.BytesIO(files[name]))
+           for part, name in zip(gt.NINE, gt.pattern_files(pattern, gt.NINE)) if name in files}
+    _, _, top, bottom = gt._pads(img)
+    return top, bottom, img["w"].height
+
+
+@pytest.mark.parametrize("pid", [p for p in __import__("core.grub_presets", fromlist=["x"]).PRESET_IDS
+                                 if p != "blank"])
+def test_preset_selection_stays_on_its_line(pid):
+    """GRUB draws the selected line's box item_height + top + bottom pieces
+    tall, from the top of the line: with item_spacing 6 and 12 px pieces
+    the highlight covered the next line."""
+    from core import grub_presets as gp
+    text, files = gp.build(pid, 1920, 1080)
+    bm = gt.ThemeDoc(text).boot_menu()
+    ih, sp = int(bm.get("item_height")), int(bm.get("item_spacing"))
+    top, bottom, side = _selection_box(files)
+    assert top + bottom <= sp, (pid, top, bottom, sp)
+    assert side == ih            # the rounded ends are drawn at the line's height, not stretched
+
+
+def test_default_selection_fits_the_theme_line(tmp_path):
+    doc = gt.ThemeDoc('''+ boot_menu {
+  item_height = 36
+  item_spacing = 4
+  selected_item_pixmap_style = "sel_*.png"
+}
+''')
+    files = gt.default_files(doc, "selection", str(tmp_path))
+    top, bottom, side = _selection_box(files, "sel_*.png")
+    assert top + bottom <= 4 and side == 36
+
+
+def test_preview_draws_the_selection_like_grub():
+    """The preview adds the top/bottom pieces under the line, as GRUB
+    does, so a theme whose selection spills over shows it."""
+    from PIL import Image
+    doc = gt.ThemeDoc('''+ boot_menu {
+  left = 0
+  top = 0
+  width = 200
+  height = 200
+  item_height = 20
+  item_spacing = 0
+  item_padding = 0
+  scrollbar = false
+  selected_item_pixmap_style = "s_*.png"
+}
+''')
+    def piece(w, h):
+        buf = io.BytesIO()
+        Image.new("RGBA", (w, h), (255, 0, 0, 255)).save(buf, "PNG")
+        return buf.getvalue()
+    sizes = {"nw": (4, 10), "n": (4, 10), "ne": (4, 10), "w": (4, 4), "c": (4, 4), "e": (4, 4),
+             "sw": (4, 10), "s": (4, 10), "se": (4, 10)}
+    overlay = {name: piece(*sizes[part]) for part, name in zip(gt.NINE, gt.pattern_files("s_*.png", gt.NINE))}
+    im = gt.render(doc, "", 200, 200, [("a", None), ("b", None), ("c", None)], selected=0, overlay=overlay)
+    red = lambda y: im.getpixel((100, y))[:3] == (255, 0, 0)
+    assert red(0) and red(39) and not red(41)    # 10 + 20 + 10: over the whole next line
+
+
 def test_every_preset_is_a_complete_theme():
     from core import grub_presets as gp
     from core import grub_theme as gt

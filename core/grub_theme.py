@@ -689,17 +689,57 @@ def _load(theme_dir, name, overlay=None):
     return None
 
 
-def draw_nine(canvas, theme_dir, pattern, rect, overlay=None, parts=NINE):
-    """Draws a GRUB styled box (9 pieces, any of them may be missing)
-    around/inside rect. Returns the inner rect."""
-    from PIL import Image
+def _nine_images(theme_dir, pattern, overlay=None, parts=NINE) -> dict:
     files = dict(zip(parts, pattern_files(pattern, parts)))
-    img = {p: _load(theme_dir, f, overlay) for p, f in files.items()}
+    return {p: _load(theme_dir, f, overlay) for p, f in files.items()}
+
+
+def _pads(img: dict) -> tuple[int, int, int, int]:
+    """(left, right, top, bottom) border of a styled box, as GRUB measures
+    it: the widest/tallest piece of each side (missing pieces count 0)."""
+    def most(parts, attr):
+        return max((getattr(img[p], attr) for p in parts if img.get(p)), default=0)
+    return (most(("nw", "w", "sw"), "width"), most(("ne", "e", "se"), "width"),
+            most(("nw", "n", "ne"), "height"), most(("sw", "s", "se"), "height"))
+
+
+def nine_pads(theme_dir, pattern, overlay=None, parts=NINE) -> tuple[int, int, int, int]:
+    """(left, right, top, bottom) border of the styled box `pattern`."""
+    return _pads(_nine_images(theme_dir, pattern, overlay, parts)) if pattern else (0, 0, 0, 0)
+
+
+def selection_pieces(im, side: int) -> dict:
+    """{part: picture} of a selection highlight `im` drawn at the exact
+    item_height. GRUB draws the selected item's box item_height tall PLUS
+    its top and bottom pieces, from the top of the line, while lines are
+    only item_height + item_spacing apart: thick top/bottom pieces spill
+    over the next line. Here they are 1 px and transparent, and the
+    rounded ends sit in the left/right pieces, which GRUB stretches to
+    item_height (their own height): drawn without distortion, the box
+    covers its line and nothing more."""
+    from PIL import Image
+    w, h = im.size
+    b = max(1, min(side, (w - 1) // 2))
+    framed = Image.new("RGBA", (w, h + 2), (0, 0, 0, 0))
+    framed.alpha_composite(im.convert("RGBA"), (0, 1))
+    xs, ys = (0, b, w - b, w), (0, 1, h + 1, h + 2)
+    out = {}
+    for r, row in enumerate((("nw", "n", "ne"), ("w", "c", "e"), ("sw", "s", "se"))):
+        for c, part in enumerate(row):
+            out[part] = framed.crop((xs[c], ys[r], xs[c + 1], ys[r + 1]))
+    return out
+
+
+def draw_nine(canvas, theme_dir, pattern, rect, overlay=None, parts=NINE, around=False):
+    """Draws a GRUB styled box (9 pieces, any of them may be missing)
+    inside rect, or with `around` (GRUB's set_content_size) with rect as
+    its content and the borders outside it. Returns the inner rect."""
+    from PIL import Image
+    img = _nine_images(theme_dir, pattern, overlay, parts)
     x, y, w, h = rect
-    lw = max((img[p].width for p in ("nw", "w", "sw") if img.get(p)), default=0)
-    rw = max((img[p].width for p in ("ne", "e", "se") if img.get(p)), default=0)
-    th = max((img[p].height for p in ("nw", "n", "ne") if img.get(p)), default=0)
-    bh = max((img[p].height for p in ("sw", "s", "se") if img.get(p)), default=0)
+    lw, rw, th, bh = _pads(img)
+    if around:
+        x, y, w, h = x - lw, y - th, w + lw + rw, h + th + bh
     cw, ch = max(1, w - lw - rw), max(1, h - th - bh)
     boxes = {"nw": (x, y, lw, th), "n": (x + lw, y, cw, th), "ne": (x + lw + cw, y, rw, th),
              "w": (x, y + th, lw, ch), "c": (x + lw, y + th, cw, ch), "e": (x + lw + cw, y + th, rw, ch),
@@ -744,7 +784,13 @@ def render(doc: ThemeDoc, theme_dir: str, W: int, H: int, items=(), selected: in
         f = _pil_font(bm.get("item_font") or "Unifont Regular 16")
         fs = _pil_font(bm.get("selected_item_font") or bm.get("item_font") or "Unifont Regular 16")
         pad, ih, sp = m["item_padding"], m["item_height"], m["item_spacing"]
-        visible = max(1, (h - 2 * pad + sp) // max(1, ih + sp))
+        # As GRUB (gfxmenu/gui_list.c): lines are ih + sp apart; the selected
+        # line's box is its content (ih tall) plus the box's top and bottom
+        # pieces, drawn from the top of the line, and its icon and text move
+        # down by the top piece. Thick top/bottom pieces cover the next line.
+        sel_style = bm.get("selected_item_pixmap_style") or ""
+        s_left, s_right, s_top, s_bottom = nine_pads(theme_dir, sel_style, overlay)
+        visible = max(1, (h - 2 * pad + sp - s_top - s_bottom) // max(1, ih + sp))
         sb = "scrollbar" in lay and len(items) > visible
         inner_w = w - 2 * pad - (m["scrollbar_width"] + 4 if sb else 0)
         first = max(0, min(selected - visible + 1, len(items) - visible)) if selected >= visible else 0
@@ -752,9 +798,10 @@ def render(doc: ThemeDoc, theme_dir: str, W: int, H: int, items=(), selected: in
             i = first + row
             iy = y + pad + row * (ih + sp)
             if i == selected:
-                draw_nine(canvas, theme_dir, bm.get("selected_item_pixmap_style") or "",
-                          (x + pad, iy, inner_w, ih), overlay)
-            tx = x + pad + 4
+                draw_nine(canvas, theme_dir, sel_style,
+                          (x + pad + s_left, iy + s_top, inner_w - s_left - s_right, ih), overlay, around=True)
+                iy += s_top
+            tx = x + pad + max(4, s_left)
             ic = _load(theme_dir, icon, overlay) if icon else None
             if ic is not None:
                 ic = ic.resize((m["icon_width"], m["icon_height"]), Image.BILINEAR)
@@ -940,7 +987,18 @@ def default_files(doc: ThemeDoc, eid: str, theme_dir: str, exists=os.path.isfile
         key = e["nine"]
         pattern = (doc.get_global(key) if e["scope"] == "global" else
                    (doc.boot_menu().get(key) if doc.boot_menu() else None)) or DEFAULT_PATTERNS.get(key, "")
-        out = _pieces(eid, pattern)
+        if eid == "selection":
+            bm = doc.boot_menu()
+            ih = max(8, _int(bm.get("item_height") if bm else None, MENU_DEFAULTS["item_height"]))
+            fill, outline, radius, (w, _), border = DEFAULT_LOOK["selection"]
+            from PIL import Image, ImageDraw
+            im = Image.new("RGBA", (w, ih), (0, 0, 0, 0))
+            ImageDraw.Draw(im).rounded_rectangle((0, 0, w - 1, ih - 1), radius=min(radius, (min(w, ih) - 1) // 2),
+                                                 fill=fill, outline=outline, width=1)
+            pieces = selection_pieces(im, border)
+            out = {name: _png(pieces[p]) for p, name in zip(NINE, pattern_files(pattern, NINE))}
+        else:
+            out = _pieces(eid, pattern)
     elif eid == "countdown":
         bar = doc.timeout_bar()
         for key, role in (("bar_style", "bar"), ("highlight_style", "highlight")):

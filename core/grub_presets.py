@@ -19,7 +19,7 @@ import io
 import math
 from typing import Optional
 
-from core.grub_theme import NINE, VSLICE, pattern_files
+from core.grub_theme import NINE, VSLICE, pattern_files, selection_pieces
 
 FONT = "Unifont Regular 16"
 
@@ -274,6 +274,7 @@ def build(pid: str, W: int = 1920, H: int = 1080) -> tuple[str, dict]:
         return _blank_text(), {}
     files: dict = {"background.png": background(p["bg"], W, H)}
     left, top, width, height, (bl, bt, bw), ht = _LAYOUTS[p["layout"]]
+    ih = 40 if p["layout"] != "wide" else 44     # item_height, the selection's height
 
     lines = [
         "# %s — theme made by VentoyIsoUpdater" % p["name"][1],
@@ -292,7 +293,7 @@ def build(pid: str, W: int = 1920, H: int = 1080) -> tuple[str, dict]:
         '  item_font = "%s"' % FONT,
         '  item_color = "%s"' % p["text"],
         '  selected_item_color = "%s"' % p["selected"],
-        "  item_height = %d" % (40 if p["layout"] != "wide" else 44),
+        "  item_height = %d" % ih,
         "  item_spacing = %d" % (6 if p["layout"] != "wide" else 10),
         "  item_padding = 14",
         "  icon_width = 32", "  icon_height = 32", "  item_icon_space = 12",
@@ -307,9 +308,11 @@ def build(pid: str, W: int = 1920, H: int = 1080) -> tuple[str, dict]:
         files.update(_cut(_box(fill, outline, radius, (64, 64)), max(radius, 8), "menu_*.png"))
     lines += ["}", ""]
 
+    # drawn at the line's exact height: see grub_theme.selection_pieces
     fill, outline, radius = p["select"]
-    sel = _underline(fill, outline, (48, 40)) if p["layout"] == "wide" else _box(fill, outline, radius, (48, 40))
-    files.update(_cut(sel, max(radius, 6), "select_*.png"))
+    sel = _underline(fill, outline, (48, ih)) if p["layout"] == "wide" else _box(fill, outline, radius, (48, ih))
+    pieces = selection_pieces(sel, max(radius, 6))
+    files.update({name: _png(pieces[part]) for part, name in zip(NINE, pattern_files("select_*.png", NINE))})
 
     acc = _rgb(p["accent"])
     muted = _rgb(p["muted"])
