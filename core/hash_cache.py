@@ -5,6 +5,9 @@ USB takes minutes).
 
 A digest is reused only for the same file: same name, size and
 modification time. Stored next to the preferences (hashes.json).
+
+Under RECEIVED is kept the SHA-256 of what the server sent, for downloads
+whose publisher gives no hash: the copy on the drive is compared with it.
 """
 
 from __future__ import annotations
@@ -17,6 +20,7 @@ from typing import Optional
 import core.preferences as prefs
 
 MAX_ENTRIES = 2000
+RECEIVED = "received-sha256"
 _lock = threading.Lock()
 
 
@@ -48,6 +52,18 @@ def lookup(path: str, algo: str) -> Optional[str]:
     with _lock:
         value = _load().get(key)
     return value if isinstance(value, str) else None
+
+
+def renamed(old_name: str, path: str) -> None:
+    """The file was renamed to `path` (same size and date): its digests follow."""
+    for algo in ("sha256", "sha512", "sha1", "md5", RECEIVED):
+        key = _key(path, algo)
+        if key is None:
+            return
+        with _lock:
+            digest = _load().get(key[:-len(os.path.basename(path))] + old_name)
+        if isinstance(digest, str):
+            store(path, algo, digest)
 
 
 def store(path: str, algo: str, digest: str) -> None:

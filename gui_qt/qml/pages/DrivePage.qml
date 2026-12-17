@@ -133,7 +133,9 @@ Item {
                             Layout.fillWidth: true
                             wrapMode: Text.WordWrap
                             font.weight: Font.Bold
-                            text: layoutBanner.offer.keyVersion
+                            text: layoutBanner.offer.namesOnly
+                                  ? qsTr("Des ISO peuvent prendre un nom plus lisible")
+                                  : layoutBanner.offer.keyVersion
                                   ? qsTr("Clé préparée avec la version %1 de l'appli").arg(layoutBanner.offer.keyVersion)
                                   : qsTr("Clé pas encore rangée par l'appli")
                         }
@@ -145,6 +147,9 @@ Item {
                             color: Theme.muted
                             text: {
                                 var o = layoutBanner.offer, parts = []
+                                if (o.namesOnly)
+                                    return o.count === 1 ? o.moves[0].from.split("/").pop() + " → " + o.moves[0].to.split("/").pop()
+                                                         : qsTr("%1 fichiers à renommer").arg(o.count || 0)
                                 if (o.count === 1) parts.push(qsTr("1 fichier n'est pas rangé comme le fait la version %1.").arg(o.appVersion || ""))
                                 else if (o.count > 1) parts.push(qsTr("%1 fichiers ne sont pas rangés comme le fait la version %2.").arg(o.count).arg(o.appVersion || ""))
                                 if (o.folders === 1) parts.push(qsTr("1 dossier inutile peut être supprimé."))
@@ -157,7 +162,7 @@ Item {
                     AppButton { kind: "ghost"; text: qsTr("Plus tard"); onClicked: session.dismissLayout() }
                     AppButton {
                         kind: "primary"
-                        text: qsTr("Mettre à jour la clé")
+                        text: layoutBanner.offer.namesOnly ? qsTr("Renommer…") : qsTr("Mettre à jour la clé")
                         onClicked: layoutDialog.open()
                     }
                 }
@@ -233,6 +238,7 @@ Item {
         required property string downloadState
         required property real downloadProgress
         required property string integrity
+        required property string integrityBasis
         readonly property bool current: index === session.selectedIndex
 
         implicitHeight: 56
@@ -282,7 +288,7 @@ Item {
                     Spinner { visible: row.integrity === "checking"; size: 10 }
                     Icon {
                         visible: row.integrity === "ok" || row.integrity === "bad"
-                        name: row.integrity === "ok" ? "shield" : "warning"
+                        name: row.integrity === "bad" ? "warning" : row.integrityBasis === "copy" ? "check" : "shield"
                         size: 13
                         color: row.integrity === "ok" ? Theme.ok : Theme.danger
                     }

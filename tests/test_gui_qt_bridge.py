@@ -235,6 +235,38 @@ class TestDriveSession:
         assert "fedora.png" in names and "ubuntu.png" in names                # bundled logos
         assert all(Image.open(os.path.join(icons, n)).size[0] <= 128 for n in names)
 
+    def test_cryptic_name_offered_on_an_organized_drive(self, qapp, prefs, demo, catalog, tmp_path):
+        from core import drive_layout, hash_cache
+        from core.version import APP_VERSION
+        src = demo.drives[0]
+        mount = str(tmp_path / "key")
+        folder = os.path.join(mount, "Mes Windows")                       # the user's own folder: kept
+        os.makedirs(folder)
+        old = os.path.join(folder, "Windows11_Client_x64_fr-fr_26300_9457.iso")
+        for p in (old, os.path.join(mount, "debian-13.2.0-amd64-netinst.iso")):
+            with open(p, "wb") as f:
+                f.write(b"iso")
+        hash_cache.store(old, "sha256", "ab" * 32)
+        drive_layout.write_marker(mount, APP_VERSION)
+        det = dc_replace(src, drive=dc_replace(src.drive, mount_point=mount, ventoy_json_path=None))
+        _, session = make(qapp, demo, catalog, detect=lambda: [det])
+        offer = session.layoutOffer
+        assert offer["namesOnly"] and offer["folders"] == 0
+        assert [(m["from"], m["to"]) for m in offer["moves"]] == [
+            ("Mes Windows/" + os.path.basename(old), "Mes Windows/Win11_26H2_French_x64.iso")]
+        session.dismissLayout()
+        session.rescan()
+        settle(qapp)
+        assert session.layoutOffer == {}                                  # declined for this file
+        prefs.set_key("rename_dismissed", {})
+        session.rescan()
+        settle(qapp)
+        session.reorganizeDrive()
+        settle(qapp, 8)
+        new = os.path.join(folder, "Win11_26H2_French_x64.iso")
+        assert os.path.exists(new) and not os.path.exists(old) and session.layoutOffer == {}
+        assert hash_cache.lookup(new, "sha256") == "ab" * 32              # not hashed again
+
     def test_layout_offer_can_be_postponed(self, qapp, prefs, demo, catalog, tmp_path):
         src = demo.drives[0]
         mount = str(tmp_path / "old")
@@ -344,6 +376,38 @@ class TestDriveSession:
         session.verifyIntegrity(outdated)       # no checksum for an old version
         assert session.model.row(outdated)["integrity"] != "checking"
 
+    def test_copy_compared_with_what_was_received(self, qapp, prefs, demo, catalog):
+        from core import hash_cache
+        drives = DriveManager(detect=demo.detect, watch=False)
+        session = DriveSession(catalog, drives, checker=demo.check, hasher=lambda *a, **k: "ab" * 32)
+        drives.rescan()
+        settle(qapp)
+        path = session.model.row(0)["path"]
+        bare = dict(status="ok", checksum="", checksumAlts=[], checksumType="", integrity="unknown",
+                    integrityBasis="", copyChecksum="")
+        session.model.update_row(0, **bare)
+        assert not session._can_verify(session.model.row(0))         # nothing to compare with
+        for received, state in (("ab" * 32, "ok"), ("cd" * 32, "bad")):
+            i = session._index_of_path(path)
+            session.model.update_row(i, **dict(bare, copyChecksum=received))
+            session.verifyIntegrity(i)
+            settle(qapp)
+            row = session.model.row(session._index_of_path(path))
+            assert (row["integrity"], row["integrityBasis"]) == (state, "copy")
+        # a faithful copy doesn't prove the release
+        i = session._index_of_path(path)
+        session.model.update_row(i, **dict(bare, status="manual", copyChecksum="ab" * 32))
+        session.verifyIntegrity(i)
+        settle(qapp)
+        assert session.model.row(session._index_of_path(path))["status"] == "manual"
+        # the download's digest is kept for the file, and found again by a scan
+        session._on_download_finished({"path": path, "destPath": path, "driveId": "other",
+                                       "receivedSha256": "ab" * 32})
+        assert hash_cache.lookup(path, hash_cache.RECEIVED) == "ab" * 32
+        session.rescan()
+        settle(qapp)
+        assert session.model.row(session._index_of_path(path))["copyChecksum"] == "ab" * 32
+
     def test_integrity_against_any_published_hash(self, qapp, prefs, demo, catalog):
         # Windows 10/11: Microsoft publishes one hash per language of the
         # current release; the file's version may even be unknown ("manual")
@@ -355,11 +419,21 @@ class TestDriveSession:
         i = 0
         session.model.update_row(i, status="manual", checksum="", checksumType="sha256",
                                  checksumAlts=["aa" * 32, "deadbeef"])
+        session.model.update_row(i, localVersion="", latestVersion="26H2")
+        path = session.model.row(i)["path"]
         assert session._can_verify(session.model.row(i))
         session.verifyIntegrity(i)
         settle(qapp)
-        assert session.model.row(i)["integrity"] == "ok"
-        session.model.update_row(i, integrity="unknown", checksumAlts=["aa" * 32])
+        i = session._index_of_path(path)
+        row = session.model.row(i)
+        assert row["integrity"] == "ok"
+        assert (row["status"], row["localVersion"]) == ("ok", "26H2")     # the hash proves the release
+        # versions checked again: the hash already known proves it at once
+        session.model.update_row(i, status="manual", localVersion="")
+        session._schedule_integrity()
+        assert session.model.row(session._index_of_path(path))["status"] == "ok"
+        i = session._index_of_path(path)
+        session.model.update_row(i, status="manual", integrity="unknown", checksumAlts=["aa" * 32])
         session.verifyIntegrity(i)
         settle(qapp)
         assert session.model.row(i)["integrity"] == "bad"

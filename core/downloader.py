@@ -270,6 +270,29 @@ def partial_path(dest_path: str) -> str:
     return dest_path + ".part"
 
 
+class ReceivedDigest:
+    """SHA-256 of the bytes as they arrive from the network, kept across
+    pauses and resumes. `hexdigest()` is None when part of the file was
+    received outside of it (a ".part" left by an earlier session)."""
+
+    def __init__(self):
+        self._hash, self._size = hashlib.sha256(), 0
+
+    def start(self, offset: int) -> None:
+        if offset == 0:
+            self._hash, self._size = hashlib.sha256(), 0
+        elif self._size != offset:
+            self._hash = None
+
+    def update(self, chunk: bytes) -> None:
+        if self._hash is not None:
+            self._hash.update(chunk)
+        self._size += len(chunk)
+
+    def hexdigest(self) -> Optional[str]:
+        return self._hash.hexdigest() if self._hash is not None and self._size else None
+
+
 def download_resumable(
     url: str,
     dest_path: str,
@@ -281,6 +304,7 @@ def download_resumable(
     check_space: bool = True,
     chunk_size: int = 256 * 1024,
     session=None,
+    received: Optional[ReceivedDigest] = None,
 ) -> str:
     """
     Downloads `url` to `dest_path`, resuming `dest_path + ".part"` with an
@@ -292,6 +316,9 @@ def download_resumable(
     is kept), DownloadInterrupted (network error: the .part is kept),
     NotEnoughSpace, or DownloadError (HTTP error, checksum mismatch: the
     .part is removed when its content is wrong).
+
+    `received`: filled with the digest of what the server sent, to compare
+    the copy on the drive with later (no published checksum).
     """
     tmp_path = partial_path(dest_path)
     http = session or requests
@@ -310,6 +337,8 @@ def download_resumable(
         if resp.status_code == 416 and offset:
             # Range not satisfiable: the .part is already complete (or junk)
             total = offset
+            if received:
+                received.start(offset)
         else:
             try:
                 resp.raise_for_status()
@@ -329,6 +358,8 @@ def download_resumable(
                     raise NotEnoughSpace(length, free)
 
             done = offset
+            if received:
+                received.start(offset)
             if on_progress:
                 on_progress(done, total)
             try:
@@ -341,6 +372,8 @@ def download_resumable(
                         if rate_limiter:
                             rate_limiter.consume(len(chunk), cancelled)
                         f.write(chunk)
+                        if received:
+                            received.update(chunk)
                         done += len(chunk)
                         if on_progress:
                             on_progress(done, total)

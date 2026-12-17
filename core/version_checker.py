@@ -216,7 +216,7 @@ def _check_one(iso: IsoEntry, distros_db: dict) -> CheckResult:
 
     local_ver = iso.local_version
     if local_ver is None:
-        local_ver = checker.parse_local_version(iso.filename)
+        local_ver = iso.local_version = checker.parse_local_version(iso.filename)
     if local_ver is None:
         identified = checker.identify_local(iso.filename, iso.size_bytes, latest)
         if not isinstance(identified, str):

@@ -153,6 +153,22 @@ def list_isos_in_folder(folder: str) -> list[str]:
 SUPPORTED_CHECKSUMS = ("sha256", "sha512", "sha1", "md5")
 
 
+def forget_cached_pages(path: str) -> None:
+    """Makes the next read of a file just written come from the drive and
+    not from memory (Linux; elsewhere the system decides)."""
+    if not hasattr(os, "posix_fadvise"):
+        return
+    try:
+        fd = os.open(path, os.O_RDONLY)
+        try:
+            os.fsync(fd)
+            os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)
+        finally:
+            os.close(fd)
+    except OSError:
+        pass
+
+
 def compute_checksum(
     path: str,
     algo: str = "sha256",

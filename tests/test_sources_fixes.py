@@ -208,6 +208,26 @@ class TestWindowsConsumer:
             res = _check_one(e, DB)
         assert res.status == status and res.latest_info.known_checksums
 
+    @pytest.mark.parametrize("name,version,readable", [
+        ("Windows11_Client_x64_fr-fr_26300_9457.iso", "26H2", "Win11_26H2_French_x64.iso"),
+        ("Windows11_Client_arm64_en-us_26200_1.iso", "25H2", "Win11_25H2_English_arm64.iso"),
+        ("Windows11_Client_x64_xx-yy_26300_1.iso", "26H2", "Win11_26H2_xx-yy_x64.iso"),
+        ("Windows11_Client_x64_fr-fr_99999_1.iso", None, None),              # build not known
+        ("Windows11_InsiderPreview_Client_x64_en-us_26300.iso", None, None),  # not a release
+        ("Win11_25H2_French_x64_v2.iso", "25H2", None),
+    ])
+    def test_named_after_its_build(self, name, version, readable):
+        from sources.windows import client_filename
+        assert WindowsChecker("11").parse_local_version(name) == version
+        assert client_filename(name) == readable
+
+    def test_build_name_gets_a_version(self):
+        e = iso("Windows11_Client_x64_fr-fr_26300_9457.iso", "windows11")
+        page = W11_PAGE.replace("25H2", "26H2")
+        with patch("sources.windows.requests.get", return_value=response(page)):
+            assert _check_one(e, DB).status == UpdateStatus.UP_TO_DATE
+        assert e.local_version == "26H2"                      # shown in "Ma clé"
+
     def test_page_unreachable_means_manual(self):
         e = iso("Win11_25H2_French_x64.iso", "windows11")
         with patch("sources.windows.requests.get", side_effect=OSError("offline")):
@@ -344,3 +364,18 @@ def test_bazzite_identified_by_size():
     assert b.identify_local("bazzite-deck-stable-amd64.iso", 7907770368, latest) == "2025.10.18"
     assert b.identify_local("bazzite-stable-amd64.iso", 1, None) is None
     assert b.parse_local_version("bazzite-stable-amd64-2025.10.18.iso") == "2025.10.18"
+
+
+# --- Tails ------------------------------------------------------------------------
+
+def test_tails_published_hash():
+    from sources.tails import TailsChecker
+    url = "https://download.tails.net/tails/stable/tails-amd64-7.19/tails-amd64-7.19."
+
+    def path(kind, digest):
+        return {"type": kind, "target-files": [{"sha256": digest, "size": 1897570304, "url": url + kind}]}
+    v = TailsChecker().parse_install_api({"installations": [
+        {"version": "7.19", "installation-paths": [path("img", "a" * 64), path("iso", "b" * 64)]}]})
+    assert (v.version, v.checksum, v.checksum_type) == ("7.19", "b" * 64, "sha256")      # the .iso's
+    assert v.filename == "tails-amd64-7.19.iso" and v.download_url == url + "iso" and v.size_bytes == 1897570304
+    assert TailsChecker().parse_install_api({}) is None

@@ -7,7 +7,10 @@ user still downloads by hand. But the page states the current release
 ("Version 25H2") and publishes, in a "Verify your download" table, the
 SHA-256 of the ISO for every language: a local Win11_25H2_French_x64.iso
 gets a real version check and a real integrity check (its hash must be one
-of the published ones — see VersionInfo.known_checksums).
+of the published ones — see VersionInfo.known_checksums). Since 26H2 the
+file is named after its build instead ("Windows11_Client_x64_fr-fr_26300_
+9457.iso"): the release is worked out from the build, and the drive's layout
+gives the file the usual name back (Win11_26H2_French_x64.iso).
 
 Windows Server 2025 / 2022 / 2019 (variants "server2025"...): the
 Evaluation Center links each language's ISO directly (go.microsoft.com
@@ -34,6 +37,40 @@ UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Fi
 SERVER_BUILDS = {"server2025": "26100", "server2022": "20348", "server2019": "17763"}
 SERVER_YEARS = {"server2025": "2025", "server2022": "2022", "server2019": "2019"}
 SERVER_BY_BUILD = {build: variant for variant, build in SERVER_BUILDS.items()}
+
+
+# Windows 10/11: release of each build, for names that only carry the build
+CLIENT_RELEASES = {
+    "19041": "20H1", "19042": "20H2", "19043": "21H1", "19044": "21H2", "19045": "22H2",
+    "22000": "21H2", "22621": "22H2", "22631": "23H2",
+    "26100": "24H2", "26200": "25H2", "26300": "26H2",
+}
+_CLIENT_NAME = re.compile(
+    r"^Windows(10|11)_Client_(x64|x86|arm64)_([a-z]{2,3}(?:-[a-z]{4})?-[a-z]{2})_(\d{5})(?:[._]\d+)?(?=[._ (-])",
+    re.IGNORECASE)
+# the language names of Microsoft's usual file names (others keep their code)
+CLIENT_LANGUAGES = {
+    "ar-sa": "Arabic", "bg-bg": "Bulgarian", "cs-cz": "Czech", "da-dk": "Danish", "de-de": "German",
+    "el-gr": "Greek", "en-gb": "EnglishInternational", "en-us": "English", "es-es": "Spanish",
+    "es-mx": "Spanish_Mexico", "et-ee": "Estonian", "fi-fi": "Finnish", "fr-ca": "FrenchCanadian",
+    "fr-fr": "French", "he-il": "Hebrew", "hr-hr": "Croatian", "hu-hu": "Hungarian", "it-it": "Italian",
+    "ja-jp": "Japanese", "ko-kr": "Korean", "lt-lt": "Lithuanian", "lv-lv": "Latvian",
+    "nb-no": "Norwegian", "nl-nl": "Dutch", "pl-pl": "Polish", "pt-br": "BrazilianPortuguese",
+    "pt-pt": "Portuguese", "ro-ro": "Romanian", "ru-ru": "Russian", "sk-sk": "Slovak",
+    "sl-si": "Slovenian", "sv-se": "Swedish", "th-th": "Thai", "tr-tr": "Turkish", "uk-ua": "Ukrainian",
+    "zh-cn": "Chinese_Simplified", "zh-tw": "Chinese_Traditional",
+}
+
+
+def client_filename(filename: str) -> Optional[str]:
+    """"Win11_26H2_French_x64.iso" for a Windows 10/11 ISO named after its
+    build; None for any other name or a build not known."""
+    m = _CLIENT_NAME.match(filename)
+    release = CLIENT_RELEASES.get(m.group(4)) if m else None
+    if not release:
+        return None
+    lang = m.group(3).lower()
+    return "Win%s_%s_%s_%s.iso" % (m.group(1), release, CLIENT_LANGUAGES.get(lang, lang), m.group(2).lower())
 
 
 def server_variant_of(filename: str) -> Optional[str]:
@@ -214,7 +251,11 @@ class WindowsChecker(BaseChecker):
             return SERVER_BUILDS.get(variant or "") if variant == self.variant else None
         # E.g.: Win11_25H2_French_x64.iso -> 25H2
         m = re.search(r"(\d{2}H\d)", filename, re.IGNORECASE)
-        return m.group(1).upper() if m else None
+        if m:
+            return m.group(1).upper()
+        # Windows11_Client_x64_fr-fr_26300_9457.iso -> 26H2
+        m = _CLIENT_NAME.match(filename)
+        return CLIENT_RELEASES.get(m.group(4)) if m else None
 
     def is_outdated(self, local_version: str, latest_version: str) -> bool:
         if self.is_server:

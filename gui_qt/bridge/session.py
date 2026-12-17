@@ -29,7 +29,7 @@ from core import hash_cache
 from core import drive_layout
 from core.downloader import download_logo
 from core.iso_manager import (
-    SUPPORTED_CHECKSUMS, IsoUsage, checksum_matches, compute_checksum, delete_iso,
+    SUPPORTED_CHECKSUMS, IsoUsage, checksum_matches, compute_checksum, delete_iso, forget_cached_pages,
     get_download_path, suggest_space_to_free,
 )
 from core.logger import logger
@@ -96,7 +96,7 @@ class IsoListModel(DictListModel):
         "sizeBytes", "localVersion", "latestVersion", "latestFilename", "latestSizeBytes",
         "status", "errorMsg", "logo", "color", "homepage", "addedAt",
         "checksumType", "checksum", "checksumAlts", "manualVerifyUrl",
-        "integrity", "integrityProgress",
+        "integrity", "integrityProgress", "integrityBasis", "copyChecksum",
              "downloadId", "downloadState", "downloadProgress")
 
 
@@ -131,6 +131,8 @@ def iso_row(entry: IsoEntry, catalog: DistroCatalog, icons_dir: Optional[str]) -
         "manualVerifyUrl": "",
         "integrity": "unknown",
         "integrityProgress": 0.0,
+        "integrityBasis": "",           # what it was compared with: see DriveSession._basis
+        "copyChecksum": hash_cache.lookup(entry.path, hash_cache.RECEIVED) or "",
         "downloadId": 0,
         "downloadState": "",
         "downloadProgress": 0.0,
@@ -356,19 +358,25 @@ class DriveSession(QObject):
         try:
             mount = drive.mount_point
             marker = drive_layout.read_marker(mount)
-            if not drive_layout.needs_update(marker, self._app_version):
-                return {}, []
-            moves = drive_layout.plan_layout(mount, entries, self.catalog.db)
-            cleanups = drive_layout.plan_cleanup(mount, self.catalog.db, moves, keep)
+            rel = lambda p: os.path.relpath(p, mount).replace("\\", "/")
+            # drive already organized: only files added since under a cryptic name
+            names_only = not drive_layout.needs_update(marker, self._app_version)
+            moves = drive_layout.plan_layout(mount, entries, self.catalog.db, names_only)
+            if names_only:
+                known = (prefs.get("rename_dismissed") or {}).get(drive_id) or []
+                moves = [m for m in moves if rel(m.src) not in known]
+                if not moves:
+                    return {}, []
+            cleanups = [] if names_only else drive_layout.plan_cleanup(mount, self.catalog.db, moves, keep)
             if not moves and not cleanups:
                 if marker:
                     drive_layout.write_marker(mount, self._app_version)
                 return {}, []
             dismissed = (prefs.get("layout_dismissed") or {}).get(drive_id)
-            if dismissed == self._app_version:
+            if dismissed == self._app_version and not names_only:
                 return {}, []
-            rel = lambda p: os.path.relpath(p, mount).replace("\\", "/")
             return {
+                "namesOnly": names_only,
                 "keyVersion": (marker or {}).get("app_version", ""),
                 "createdWith": (marker or {}).get("created_with", ""),
                 "appVersion": self._app_version,
@@ -391,8 +399,13 @@ class DriveSession(QObject):
 
     @Slot()
     def dismissLayout(self):
-        """"Plus tard": not offered again for this drive until the next version."""
-        if self._drive_id:
+        """"Plus tard": not offered again for this drive until the next
+        version (for these files, when only names were to change)."""
+        if self._drive_id and self._layout.get("namesOnly"):
+            d = dict(prefs.get("rename_dismissed") or {})
+            d[self._drive_id] = sorted({*(d.get(self._drive_id) or []), *(m["from"] for m in self._layout["moves"])})
+            prefs.set_key("rename_dismissed", d)
+        elif self._drive_id:
             d = dict(prefs.get("layout_dismissed") or {})
             d[self._drive_id] = self._app_version
             prefs.set_key("layout_dismissed", d)
@@ -414,6 +427,9 @@ class DriveSession(QObject):
 
         def job(_ctx):
             done, failed = drive_layout.apply_layout(drive.mount_point, moves, drive.ventoy_json_path)
+            for m in done:
+                if m.renamed:
+                    hash_cache.renamed(os.path.basename(m.src), m.dst)
             removed = drive_layout.apply_cleanup(drive.mount_point, cleanups, keep)
             drive_layout.tidy_ventoy_json(drive.mount_point, drive.ventoy_json_path)
             if drive.ventoy_json_path and done:
@@ -576,8 +592,15 @@ class DriveSession(QObject):
         """Fills the queue with the rows to verify (those known from the
         cache get their result right away) and starts it."""
         todo = []
-        for i, row in enumerate(self._model.rows()):
-            if row["integrity"] != "unknown" or not self._can_verify(row):
+        for row in list(self._model.rows()):
+            i = self._index_of_path(row["path"])     # a proven row changes place
+            if not self._can_verify(row):
+                continue
+            if row["integrityBasis"] == "copy" and self._basis(row)[0] == "published":
+                self._model.update_row(i, integrity="unknown", integrityBasis="")   # better proof now
+            elif row["integrity"] != "unknown":
+                if row["status"] == "manual":        # versions checked again
+                    self._apply_cached_digest(i, row)
                 continue
             if self._apply_cached_digest(i, row):
                 continue
@@ -591,16 +614,50 @@ class DriveSession(QObject):
         self._next_integrity()
 
     @staticmethod
-    def _expected(row) -> list:
-        return [c for c in [row["checksum"], *(row.get("checksumAlts") or [])] if c]
+    def _basis(row: dict) -> tuple:
+        """What this file can be compared with: (kind, algorithm, hashes).
+        "published": the publisher's hash, which only applies to the latest
+        version: rows up to date, or (Windows) whose version is unknown but
+        where any of the release's hashes would prove the file genuine.
+        "copy": none applies, but the app downloaded the file and kept the
+        hash of what it received: tells a faithful copy, not a genuine file.
+        Kind "": nothing to compare with."""
+        status = row.get("status")
+        if not row or status == "checking":
+            return "", "", []
+        alts = row.get("checksumAlts") or []
+        hashes = [c for c in [row.get("checksum"), *alts] if c]
+        if row.get("checksumType") in SUPPORTED_CHECKSUMS and hashes and \
+                (status == "ok" or (status == "manual" and alts)):
+            return "published", row["checksumType"], hashes
+        if row.get("copyChecksum"):
+            return "copy", "sha256", [row["copyChecksum"]]
+        return "", "", []
 
     def _apply_cached_digest(self, i, row) -> bool:
-        digest = hash_cache.lookup(row["path"], row["checksumType"])
+        basis, algo, expected = self._basis(row)
+        digest = hash_cache.lookup(row["path"], algo)
         if not digest:
             return False
-        ok = any(checksum_matches(digest, e) for e in self._expected(row))
-        self._model.update_row(i, integrity="ok" if ok else "bad", integrityProgress=1.0)
+        ok = any(checksum_matches(digest, e) for e in expected)
+        self._set_integrity(i, "ok" if ok else "bad", basis)
         return True
+
+    def _set_integrity(self, i, state: str, basis: str):
+        """Shows the result. A file whose version couldn't be told from its
+        name but whose hash is one published for the latest release (Windows)
+        is that release: it is up to date."""
+        self._model.update_row(i, integrity=state, integrityProgress=1.0, integrityBasis=basis)
+        row = self._model.row(i)
+        if state != "ok" or basis != "published" or row["status"] != "manual" or not row["latestVersion"]:
+            return
+        self._model.update_row(i, status="ok", localVersion=row["latestVersion"])
+        rows = self._model.rows()
+        mark_superseded(rows)
+        self._resort(rows)
+        self._store_cache()
+        self.changed.emit()
+        self.resultsChanged.emit()
 
     def _hash_paused(self) -> bool:
         return self._layout_busy or (self.downloads is not None and self.downloads.has_active(self._drive_id))
@@ -622,13 +679,15 @@ class DriveSession(QObject):
         self.changed.emit()
 
     def _hash_row(self, path, row):
-        algo, expected = row["checksumType"], self._expected(row)
+        basis, algo, expected = self._basis(row)
         self._hash_path = path
         self._model.update_row(self._index_of_path(path), integrity="checking", integrityProgress=0.0)
         self.selectionChanged.emit()
         self.changed.emit()
 
         def job(ctx):
+            if basis == "copy":
+                forget_cached_pages(path)        # just written: read the drive, not the memory
             return self._hash(path, algo, progress=lambda d, t: ctx.progress((d, t)),
                               cancelled=ctx.cancelled)
 
@@ -646,7 +705,7 @@ class DriveSession(QObject):
             self._hash_ctx, self._hash_path = None, ""
             i = self._index_of_path(path)
             if i >= 0 and state:
-                self._model.update_row(i, integrity=state, integrityProgress=1.0)
+                self._set_integrity(i, state, basis)
             self.selectionChanged.emit()
             self.changed.emit()
             if self._state == "done":
@@ -677,16 +736,9 @@ class DriveSession(QObject):
         self._hash_queue = []
         self._stop_hash()
 
-    @staticmethod
-    def _can_verify(row: dict) -> bool:
-        """The published hash only applies to the latest version: rows up to
-        date, or (Windows) whose version is unknown but where any of the
-        release's published hashes would prove the file genuine."""
-        if row.get("checksumType") not in SUPPORTED_CHECKSUMS:
-            return False
-        if row.get("status") == "ok":
-            return bool(row.get("checksum") or row.get("checksumAlts"))
-        return row.get("status") == "manual" and bool(row.get("checksumAlts"))
+    @classmethod
+    def _can_verify(cls, row: dict) -> bool:
+        return bool(cls._basis(row)[0])
 
     def _index_of_path(self, path) -> int:
         for i, row in enumerate(self._model.rows()):
@@ -853,6 +905,8 @@ class DriveSession(QObject):
         if info.get("verified") and info.get("checksum") and path and path == info.get("destPath"):
             # the download was checked against the published hash: no need to read it again
             hash_cache.store(path, info.get("checksumType") or "sha256", info["checksum"])
+        elif info.get("receivedSha256") and path and path == info.get("destPath"):
+            hash_cache.store(path, hash_cache.RECEIVED, info["receivedSha256"])
         old = info.get("replaces") or ""
         if old and os.path.exists(old) and old != info.get("path"):
             self._offers.append(dict(info))

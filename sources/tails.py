@@ -5,11 +5,10 @@ The download goes through download.tails.net, which redirects (302) to a
 real mirror — the old "tails.net/torrents/files/<file>" path used here
 pointed to an HTML page (directory listing), not the file itself.
 
-Tails doesn't publish a plain-text checksum (SHA256SUMS/.sha256): only an
-OpenPGP signature (.sig) accompanies the ISO. This project doesn't verify
-OpenPGP signatures (see core/downloader.py) — `manual_verify_url` is
-therefore set so the UI invites the user to verify it themselves via the
-official procedure, rather than downloading with no indication at all.
+The site's install API (install/v2/…/latest.json) gives the version and,
+for the .iso and the .img, the size, the SHA-256 and the URL. An OpenPGP
+signature (.sig) is published too; this project doesn't verify those, so
+`manual_verify_url` points to the official procedure.
 """
 import re
 import requests
@@ -23,11 +22,7 @@ _MANUAL_VERIFY_URL = "https://tails.net/install/linux/index.en.html"
 class TailsChecker(BaseChecker):
     DOWNLOAD_URL = "https://tails.net/install/download/"
     DOWNLOAD_BASE = "https://download.tails.net/tails/stable/"
-    # Update-check JSON API
-    RELEASES_APIS = [
-        "https://tails.net/update/v2/Tails/i386/stable/latest.json",
-        "https://tails.net/update/v2/Tails/amd64/stable/latest.json",
-    ]
+    INSTALL_API = "https://tails.net/install/v2/Tails/amd64/stable/latest.json"
 
     def _version_info(self, version: str) -> VersionInfo:
         filename = f"tails-amd64-{version}.iso"
@@ -40,18 +35,31 @@ class TailsChecker(BaseChecker):
             manual_verify_url=_MANUAL_VERIFY_URL,
         )
 
+    def parse_install_api(self, data: dict) -> Optional[VersionInfo]:
+        for inst in data.get("installations", []):
+            version = inst.get("version")
+            for path in inst.get("installation-paths", []):
+                files = path.get("target-files") or []
+                if not version or path.get("type") != "iso" or len(files) != 1:
+                    continue
+                info = self._version_info(version)
+                info.download_url = files[0].get("url") or info.download_url
+                info.checksum = files[0].get("sha256")
+                info.checksum_type = "sha256" if info.checksum else None
+                info.size_bytes = files[0].get("size")
+                return info
+        return None
+
     def get_latest_version(self) -> Optional[VersionInfo]:
         # Attempt 1: JSON API
-        for api_url in self.RELEASES_APIS:
-            try:
-                resp = requests.get(api_url, timeout=10)
-                resp.raise_for_status()
-                version = resp.json().get("version", "")
-                if version:
-                    return self._version_info(version)
-            except Exception as _exc:
-                logger.debug("%s: failed, ignored: %s", __name__, _exc)
-                continue
+        try:
+            resp = requests.get(self.INSTALL_API, timeout=10)
+            resp.raise_for_status()
+            info = self.parse_install_api(resp.json())
+            if info:
+                return info
+        except Exception as _exc:
+            logger.debug("%s: failed, ignored: %s", __name__, _exc)
 
         # Attempt 2: scrape the download page
         try:

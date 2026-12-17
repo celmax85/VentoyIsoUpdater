@@ -244,7 +244,8 @@ class AddIsos(QObject):
                         "distroId": r["distroId"], "name": r["name"], "filename": r["filename"],
                         "folder": r.get("folder", ""), "version": r["localVersion"],
                         "latestVersion": r["latestVersion"], "status": r["status"],
-                        "sizeBytes": r["sizeBytes"], "integrity": r["integrity"]})
+                        "sizeBytes": r["sizeBytes"], "integrity": r["integrity"],
+                        "integrityBasis": r["integrityBasis"]})
         info = self._latest_info.get(cfg["id"])
         edition = cfg.get("edition") or {}
         row.update({

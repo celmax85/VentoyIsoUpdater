@@ -8,6 +8,7 @@ import QtQuick.Layouts
 ModalPopup {
     id: root
     readonly property var offer: session.layoutOffer
+    readonly property bool namesOnly: offer.namesOnly === true
     readonly property int moveCount: offer.count || 0
     readonly property int folderCount: offer.folders || 0
     readonly property bool has: moveCount + folderCount > 0
@@ -33,18 +34,21 @@ ModalPopup {
             wrapMode: Text.WordWrap
             px: 17
             font.weight: Font.Bold
-            text: qsTr("Ranger la clé selon le classement actuel")
+            text: root.namesOnly ? qsTr("Donner un nom lisible aux ISO") : qsTr("Ranger la clé selon le classement actuel")
         }
         UiText {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             color: Theme.muted
             lineHeight: 1.25
-            text: qsTr("Chaque ISO reconnue va dans un dossier par catégorie puis par système. Les fichiers non reconnus ne bougent pas, rien n'est écrasé, et les réglages de ventoy.json qui citent un fichier déplacé suivent.")
+            text: root.namesOnly
+                  ? qsTr("Les fichiers restent dans leur dossier, rien n'est écrasé, et les réglages de ventoy.json qui citent un fichier renommé suivent.")
+                  : qsTr("Chaque ISO reconnue va dans un dossier par catégorie puis par système. Les fichiers non reconnus ne bougent pas, rien n'est écrasé, et les réglages de ventoy.json qui citent un fichier déplacé suivent.")
         }
         UiText {
             visible: root.moveCount > 0
-            text: root.moveCount === 1 ? qsTr("1 fichier à déplacer") : qsTr("%1 fichiers à déplacer").arg(root.moveCount)
+            text: root.namesOnly ? (root.moveCount === 1 ? qsTr("1 fichier à renommer") : qsTr("%1 fichiers à renommer").arg(root.moveCount))
+                  : root.moveCount === 1 ? qsTr("1 fichier à déplacer") : qsTr("%1 fichiers à déplacer").arg(root.moveCount)
             font.weight: Font.DemiBold
         }
         Rectangle {
@@ -145,7 +149,7 @@ ModalPopup {
                 kind: "primary"
                 iconName: "folder"
                 enabled: !root.busy && !root.downloading
-                text: root.busy ? qsTr("Rangement…") : qsTr("Mettre à jour la clé")
+                text: root.busy ? qsTr("Rangement…") : root.namesOnly ? qsTr("Renommer") : qsTr("Mettre à jour la clé")
                 onClicked: session.reorganizeDrive()
             }
         }

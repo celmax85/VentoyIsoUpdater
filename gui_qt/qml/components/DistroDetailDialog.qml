@@ -233,7 +233,7 @@ ModalPopup {
                         }
                         Icon {
                             visible: modelData.integrity === "ok" || modelData.integrity === "bad"
-                            name: modelData.integrity === "ok" ? "shield" : "warning"
+                            name: modelData.integrity === "bad" ? "warning" : modelData.integrityBasis === "copy" ? "check" : "shield"
                             size: 14
                             color: modelData.integrity === "ok" ? Theme.ok : Theme.danger
                         }

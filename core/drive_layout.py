@@ -15,12 +15,15 @@ organized it. When the running app is a different version, "Ma clé" offers
 to update the drive: every recognized ISO is moved to the folder the
 current layout gives it (core.iso_manager.canonical_dest_folder:
 <category>/<distribution>/), Windows Server ISOs still under Microsoft's
-cryptic name are renamed, ventoy.json's references to the moved files are
+cryptic name and Windows 10/11 ones named after their build are renamed, ventoy.json's references to the moved files are
 rewritten, and the folders left unused are removed: empty ones, and those
 holding nothing but leftovers (abandoned ".part" downloads, archives the
 app unzipped, checksum files without their image, Thumbs.db…). A folder
 holding anything else is kept; unrecognized files are never touched, and
 nothing is ever overwritten. Everything is listed for confirmation first.
+
+On a drive already up to date, a file added by hand since under one of those
+names is still offered its readable name, in the folder where it is.
 """
 
 from __future__ import annotations
@@ -96,7 +99,8 @@ class Move:
 
 def canonical_filename(distro_cfg: dict, filename: str) -> str:
     """The name the current layout gives a file: Windows Server ISOs under
-    Microsoft's own name get the readable one downloads use; any other
+    Microsoft's own name get the readable one downloads use, Windows 10/11
+    ones named after their build get the release and language; any other
     file keeps its name."""
     variant = str(distro_cfg.get("checker_variant") or "")
     if distro_cfg.get("checker") == "windows" and variant.startswith("server"):
@@ -106,6 +110,9 @@ def canonical_filename(distro_cfg: dict, filename: str) -> str:
             build = WindowsChecker(variant).parse_local_version(filename)
             if lang and build:
                 return server_filename(variant, build, lang.group(1))
+    elif distro_cfg.get("checker") == "windows":
+        from sources.windows import client_filename
+        return client_filename(filename) or filename
     return filename
 
 
@@ -113,10 +120,11 @@ def _same(a: str, b: str) -> bool:
     return os.path.normcase(os.path.normpath(a)) == os.path.normcase(os.path.normpath(b))
 
 
-def plan_layout(mount_point: str, entries: list, distros_db: dict) -> list[Move]:
+def plan_layout(mount_point: str, entries: list, distros_db: dict, names_only: bool = False) -> list[Move]:
     """The moves that bring the drive's recognized ISOs to the current
     layout. A move whose destination is already taken (on disk or by an
-    earlier move) is left out: nothing is ever overwritten."""
+    earlier move) is left out: nothing is ever overwritten. `names_only`:
+    files are renamed where they are, none changes folder."""
     by_id = {d["id"]: d for d in distros_db.get("distros", []) if "id" in d}
     moves: list[Move] = []
     taken: set = set()
@@ -124,7 +132,7 @@ def plan_layout(mount_point: str, entries: list, distros_db: dict) -> list[Move]
         cfg = by_id.get(e.distro_id or "")
         if cfg is None:
             continue
-        folder = canonical_dest_folder(mount_point, cfg)
+        folder = os.path.dirname(e.path) if names_only else canonical_dest_folder(mount_point, cfg)
         dst = os.path.join(folder, canonical_filename(cfg, e.filename))
         if _same(dst, e.path):
             continue
