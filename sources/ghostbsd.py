@@ -1,7 +1,7 @@
 """
 Version checker for GhostBSD.
 Source: https://www.ghostbsd.org/download — the official page lists three
-editions (MATE by default, XFCE, GERSHWIN) with a direct link and its
+editions (MATE by default, XFCE, and GERSHWIN up to 26.1) with a direct link and its
 SHA256 checksum written in plain text just below (no separate file to
 download to get it, even though a .sha256 sidecar also exists).
 """
@@ -10,6 +10,7 @@ import re
 import requests
 from typing import Optional
 from sources.base import BaseChecker, VersionInfo
+from sources._checksum import fetch_bsd_sha256
 from core.logger import logger
 
 _VARIANTS = {
@@ -19,9 +20,13 @@ _VARIANTS = {
 }
 
 
+# "26.2-R15.1p6", "26.3.R15.1p6"
+_VERSION = r"\d+(?:\.\d+)*[-.]R\d+(?:\.\d+)*(?:p\d+)?"
+
+
 class GhostBSDChecker(BaseChecker):
     DOWNLOAD_PAGE = "https://www.ghostbsd.org/download"
-    # Fallback if the official page is unreachable (no checksum then)
+    # Fallback: page unreachable, or an edition it no longer offers
     RELEASES_URL = "https://download.ghostbsd.org/releases/amd64/"
 
     def get_latest_version(self) -> Optional[VersionInfo]:
@@ -52,7 +57,7 @@ class GhostBSDChecker(BaseChecker):
                     continue
                 if suffix and not filename.upper().endswith(f"-{suffix}.ISO"):
                     continue
-                m = re.search(r"GhostBSD-([\d.]+-R[\d.]+(?:p\d+)?)", filename)
+                m = re.search(rf"GhostBSD-({_VERSION})", filename)
                 version = m.group(1) if m else "latest"
                 return [VersionInfo(
                     version=version,
@@ -65,15 +70,15 @@ class GhostBSDChecker(BaseChecker):
         except Exception as _exc:
             logger.debug("%s: failed, ignored: %s", __name__, _exc)
 
-        # Fallback: mirror listing (no checksum available here)
+        # Fallback: mirror listing
         try:
             resp = requests.get(self.RELEASES_URL, timeout=10)
             resp.raise_for_status()
-            versions_dirs = re.findall(r'href="(\d+(?:\.\d+)*(?:-[A-Za-z0-9.]+)?)/?"', resp.text)
+            versions_dirs = re.findall(r'href="(\d[\w.-]*)/?"', resp.text)
             from packaging.version import Version as PV, InvalidVersion
             def sort_key(v):
                 try:
-                    return PV(v.split("-")[0])
+                    return PV(re.match(r"\d+(?:\.\d+)*", v).group(0))
                 except InvalidVersion:
                     return PV("0")
             unique = sorted(set(versions_dirs), key=sort_key, reverse=True)
@@ -83,15 +88,17 @@ class GhostBSDChecker(BaseChecker):
                     r2 = requests.get(dir_url, timeout=8)
                     r2.raise_for_status()
                     if suffix:
-                        isos = re.findall(rf"(GhostBSD-[\d.-]+p?\d*-{suffix}\.iso)", r2.text, re.IGNORECASE)
+                        isos = re.findall(rf"(GhostBSD-{_VERSION}-{suffix}\.iso)", r2.text, re.IGNORECASE)
                     else:
-                        isos = [f for f in re.findall(r"(GhostBSD-[\d.-]+p?\d*\.iso)", r2.text)
+                        isos = [f for f in re.findall(rf"(GhostBSD-{_VERSION}\.iso)", r2.text)
                                 if "-XFCE" not in f.upper() and "-GERSHWIN" not in f.upper()]
                     for filename in isos[:1]:
                         return [VersionInfo(
                             version=ver_dir,
                             download_url=dir_url + filename,
                             filename=filename,
+                            checksum=fetch_bsd_sha256(dir_url + filename + ".sha256", filename),
+                            checksum_type="sha256",
                             variant_label=variant.upper() if suffix else "MATE",
                         )]
                 except Exception as _exc:
@@ -103,5 +110,5 @@ class GhostBSDChecker(BaseChecker):
         return []
 
     def parse_local_version(self, filename: str) -> Optional[str]:
-        m = re.search(r"GhostBSD-([\d.]+-R[\d.]+(?:p\d+)?)", filename, re.IGNORECASE)
+        m = re.search(rf"GhostBSD-({_VERSION})", filename, re.IGNORECASE)
         return m.group(1) if m else None

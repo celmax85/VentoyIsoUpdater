@@ -3,8 +3,8 @@ Version checker for KDE Neon.
 Source: https://files.kde.org/neon/images/desktop/user/current/
 (updated path: KDE inserted a "desktop/" level in 2026 — the old
 .../neon/images/user/current/ path now returns 404).
-The current file is named neon-user-desktop-current.iso (redirects to the
-dated version); a .sha256sum accompanies each dated ISO.
+The files are named neon-user-desk-<date>-<time>.iso (formerly
+neon-user-desktop-…); a .sha256sum accompanies each dated ISO.
 """
 
 import re
@@ -26,7 +26,7 @@ class KdeNeonChecker(BaseChecker):
         try:
             resp = requests.get(self.INDEX_URL, timeout=10)
             resp.raise_for_status()
-            matches = re.findall(r'href="(neon-user-desktop-(\d{8}-\d+)\.iso)"', resp.text)
+            matches = re.findall(r'href="(neon-user-desk(?:top)?-(\d{8}-\d+)\.iso)"', resp.text)
             if not matches:
                 return []
             matches = sorted(set(matches), key=lambda x: x[1], reverse=True)
@@ -47,5 +47,5 @@ class KdeNeonChecker(BaseChecker):
             return []
 
     def parse_local_version(self, filename: str) -> Optional[str]:
-        m = re.search(r"neon-user-(?:desktop-)?(\d{8}(?:-\d+)?)", filename)
+        m = re.search(r"neon-user-(?:desk(?:top)?-)?(\d{8}(?:-\d+)?)", filename)
         return m.group(1) if m else None

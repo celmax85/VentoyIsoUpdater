@@ -51,6 +51,16 @@ def drive_checksum(info: "VersionInfo") -> tuple[Optional[str], list]:
     return single, [c for c in (info.known_checksums or []) if c]
 
 
+def share_release_hashes(versions: list) -> list:
+    """Several editions of one release whose local file isn't told apart (one
+    catalogue entry): each VersionInfo gets the hashes of its whole release,
+    so that a genuine file of another edition isn't reported as damaged."""
+    for v in versions:
+        v.known_checksums = [o.checksum for o in versions
+                             if o.version == v.version and o.checksum and o.checksum_type == v.checksum_type]
+    return versions
+
+
 class BaseChecker(ABC):
 
     def __init__(self, variant: Optional[str] = None, arch: str = "amd64"):

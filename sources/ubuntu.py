@@ -1,10 +1,7 @@
 """
 Version checker for Ubuntu (Desktop and Server).
-Source: https://releases.ubuntu.com/
-Server publishes a real, generic arm64 ISO too; Desktop currently doesn't
-at this location (only x86_64 classic installer ISOs) — requesting
-arch="arm64" with variant="desktop" simply finds nothing (all HEAD checks
-404) and returns None, same as any other genuinely unavailable combination.
+Source: https://releases.ubuntu.com/<version>/ for amd64, and
+https://cdimage.ubuntu.com/releases/<version>/release/ for arm64.
 """
 
 import re
@@ -17,11 +14,19 @@ from core.logger import logger
 
 class UbuntuChecker(BaseChecker):
     BASE_URL = "https://releases.ubuntu.com/"
+    ARM64_URL = "https://cdimage.ubuntu.com/releases/"
+
+    @property
+    def base_url(self) -> str:
+        return self.ARM64_URL if self.arch == "arm64" else self.BASE_URL
+
+    def _folder(self, version: str) -> str:
+        return f"{self.base_url}{version}/" + ("release/" if self.arch == "arm64" else "")
 
     def _fetch_versions(self) -> list[str]:
-        """Fetches every version available on releases.ubuntu.com."""
+        """Fetches every version available for this architecture."""
         try:
-            resp = requests.get(self.BASE_URL, timeout=10)
+            resp = requests.get(self.base_url, timeout=10)
             resp.raise_for_status()
             raw = re.findall(r'href="(\d+\.\d+(?:\.\d+)?)/?"', resp.text)
             from packaging.version import Version
@@ -52,12 +57,12 @@ class UbuntuChecker(BaseChecker):
         is_lts = minor == "04"
 
         for filename, variant_label in candidates:
-            url = f"{self.BASE_URL}{version}/{filename}"
+            url = self._folder(version) + filename
             try:
                 r = requests.head(url, timeout=8, allow_redirects=True)
                 if r.status_code in (200, 302):
                     lbl = variant_label + (" LTS" if is_lts else "")
-                    checksum = fetch_sha256sums(f"{self.BASE_URL}{version}/SHA256SUMS", filename)
+                    checksum = fetch_sha256sums(self._folder(version) + "SHA256SUMS", filename)
                     return VersionInfo(
                         version=version,
                         download_url=url,

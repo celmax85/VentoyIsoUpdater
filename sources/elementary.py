@@ -2,7 +2,8 @@
 Version checker for elementary OS.
 Source: https://elementary.io/ — the GitHub releases (elementary/os) no
 longer have any ISO asset attached ("pay what you want" distribution via
-their own site instead), the real link is on the homepage itself.
+their own site instead), the real link is on the homepage itself
+(dl.elementaryos.org, with a token that changes over time).
 No checksum is published by the project as of this writing.
 """
 
@@ -30,7 +31,7 @@ class ElementaryChecker(BaseChecker):
             )
             resp.raise_for_status()
             m = re.search(
-                r'href="(?://|https://)?(ams\d*\.dl\.elementary\.io/download/[^"]+'
+                r'href="(?:https:)?(?://)?([\w.-]+\.(?:elementary\.io|elementaryos\.org)/[^"?&]+/'
                 r'(elementaryos-([\d.]+)-stable-amd64\.[\d]+\.iso))"',
                 resp.text
             )

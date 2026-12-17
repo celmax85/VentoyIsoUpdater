@@ -5,13 +5,13 @@ Source: NLUUG mirror or SourceForge
 The NLUUG path contained an extra "pclinuxos/" segment (.../pclinuxos/
 pclinuxos/iso/, which doesn't exist) and the expected filename was the old
 format "pclinuxos-kde-<build>-x86_64.iso": the real naming is now
-"pclinuxos64-kde-<date>.iso", with a ".md5sum" sidecar.
+"pclinuxos64-kde-<date>.iso", with a "pclinuxos64-kde-<date>.md5sum" file.
 """
 
 import re
 import requests
 from typing import Optional
-from sources.base import BaseChecker, VersionInfo
+from sources.base import BaseChecker, VersionInfo, share_release_hashes
 from sources._checksum import fetch_gnu_hashsum
 from core.logger import logger
 
@@ -34,7 +34,7 @@ class PCLinuxOSChecker(BaseChecker):
             resp = requests.get(mirror_url, timeout=10)
             resp.raise_for_status()
             matches = re.findall(
-                r"(pclinuxos64-(kde|mate|xfce)-([\d.]+)\.iso)",
+                r"(pclinuxos64-(kde(?:-darkstar)?|mate|xfce)-(\d+(?:\.\d+)*)\.iso)",
                 resp.text, re.IGNORECASE
             )
             seen = set()
@@ -43,7 +43,8 @@ class PCLinuxOSChecker(BaseChecker):
                 if filename in seen:
                     continue
                 seen.add(filename)
-                checksum = fetch_gnu_hashsum(mirror_url + filename + ".md5sum", filename, hex_len=32)
+                checksum = fetch_gnu_hashsum(mirror_url + filename[:-len(".iso")] + ".md5sum",
+                                             filename, hex_len=32)
                 results.append(VersionInfo(
                     version=version,
                     download_url=mirror_url + filename,
@@ -54,7 +55,7 @@ class PCLinuxOSChecker(BaseChecker):
                 ))
             if results:
                 results.sort(key=lambda x: x.version, reverse=True)
-                return results
+                return share_release_hashes(results)
         except Exception as _exc:
             logger.debug("%s: failed, ignored: %s", __name__, _exc)
             pass
@@ -95,5 +96,5 @@ class PCLinuxOSChecker(BaseChecker):
             return []
 
     def parse_local_version(self, filename: str) -> Optional[str]:
-        m = re.search(r"pclinuxos64?[^-]*-(?:[a-z]+-)?([\d.]+)", filename, re.IGNORECASE)
+        m = re.search(r"pclinuxos[^-]*-(?:[a-z]+-)*(\d+(?:\.\d+)*)", filename, re.IGNORECASE)
         return m.group(1) if m else None

@@ -379,3 +379,100 @@ def test_tails_published_hash():
     assert (v.version, v.checksum, v.checksum_type) == ("7.19", "b" * 64, "sha256")      # the .iso's
     assert v.filename == "tails-amd64-7.19.iso" and v.download_url == url + "iso" and v.size_bytes == 1897570304
     assert TailsChecker().parse_install_api({}) is None
+
+
+# --- publishers that changed their pages or file names (December 2026) ----------------
+
+H1, H2 = "1" * 64, "2" * 64
+
+
+def serve(pages):
+    """requests.get answering from {url: text}; anything else fails."""
+    def get(url, **_kw):
+        if url not in pages:
+            raise OSError("404 " + url)
+        return response(pages[url])
+    return get
+
+
+class TestPublisherChanges:
+    def test_elementary_new_host(self):
+        from sources.elementary import ElementaryChecker
+        url = "https://dl.elementaryos.org/MTc5Nw==/elementaryos-8.1-stable-amd64.20260219.iso"
+        page = '<a href="magnet:?dn=x.iso&ws=%s.torrent"></a><a href="%s">' % (url, url)
+        with patch("requests.get", side_effect=serve({"https://elementary.io/": page})):
+            v = ElementaryChecker().get_latest_version()
+        assert (v.version, v.download_url) == ("8.1", url)
+
+    def test_nobara_editions_share_the_release_hashes(self):
+        from sources.nobara import NobaraChecker
+        row = 'data-iso="Nobara-44-%s-2026-12-11.iso"\n data-sha="%s"\n data-url="https://n/%s.iso"'
+        page = row % ("Steam-HTPC", H2, "s") + row % ("Desktop", H1, "d")
+        with patch("requests.get", side_effect=serve({NobaraChecker.DOWNLOAD_PAGE: page})):
+            v = NobaraChecker().get_latest_version()
+        assert (v.version, v.download_url, v.checksum) == ("44-2026-12-11", "https://n/d.iso", H1)
+        assert set(v.known_checksums) == {H1, H2}       # a genuine Steam image isn't "damaged"
+        assert NobaraChecker().is_outdated("44-2026-10-01", v.version)
+
+    def test_kde_neon_new_name(self):
+        from sources.kde_neon import KdeNeonChecker as K
+        name = "neon-user-desk-20261025-1825"
+        with patch("requests.get", side_effect=serve({
+                K.INDEX_URL: '<a href="%s.iso">' % name, K.INDEX_URL + name + ".sha256sum": H1 + "  " + name + ".iso"})):
+            v = K().get_latest_version()
+        assert (v.version, v.checksum) == ("20261025-1825", H1)
+
+    def test_antix_point_release(self):
+        from sources.antix import AntiXChecker
+        page = "<pre>sha256:\n\n%s  antiX-26.1_x64-full.iso\n%s  antiX-26.1_386-full.iso</pre>" % (H1, H2)
+        with patch("requests.get", side_effect=serve({AntiXChecker.DOWNLOAD_PAGE: page})):
+            (v,) = AntiXChecker().get_all_versions()
+        assert (v.version, v.checksum, v.known_checksums) == ("26.1", H1, [H1])
+
+    def test_pclinuxos_md5(self):
+        from sources.pclinuxos import MIRRORS, PCLinuxOSChecker
+        name = "pclinuxos64-kde-2026.12"
+        with patch("requests.get", side_effect=serve({
+                MIRRORS[0]: '<a href="%s.iso">' % name, MIRRORS[0] + name + ".md5sum": "a" * 32 + "  " + name + ".iso"})):
+            v = PCLinuxOSChecker().get_latest_version()
+        assert (v.version, v.checksum, v.checksum_type) == ("2026.12", "a" * 32, "md5")
+
+    def test_zentyal_own_server(self):
+        from sources.zentyal import ZentyalChecker as Z
+        name = "zentyal-8.1-development-amd64.iso"
+        with patch("requests.get", side_effect=serve({
+                Z.BASE_URL: '<a href="%s"><a href="%s.md5">' % (name, name),
+                Z.BASE_URL + name + ".md5": "b" * 32 + "  ../" + name})):
+            (v,) = Z().get_all_versions()
+        assert (v.version, v.checksum) == ("8.1", "b" * 32)
+
+    def test_ghostbsd_dropped_edition_found_in_the_listing(self):
+        from sources.ghostbsd import GhostBSDChecker as G
+        name, folder = "GhostBSD-26.1-R15.0p2-GERSHWIN.iso", G.RELEASES_URL + "26.1-R15.0p2/"
+        pages = {G.DOWNLOAD_PAGE: "", G.RELEASES_URL: '<a href="26.1-R15.0p2/"><a href="26.3.R15.1p6/">',
+                 G.RELEASES_URL + "26.3.R15.1p6/": "GhostBSD-26.3.R15.1p6.iso", folder: name,
+                 folder + name + ".sha256": "SHA256 (%s) = %s" % (name, H1)}
+        with patch("requests.get", side_effect=serve(pages)):
+            v = G("gershwin").get_latest_version()
+            assert G("mate").get_latest_version().version == "26.3.R15.1p6"
+        assert (v.version, v.checksum) == ("26.1-R15.0p2", H1)
+
+    def test_ubuntu_arm64_is_on_cdimage(self):
+        from sources.ubuntu import UbuntuChecker as U
+        folder, name = U.ARM64_URL + "26.04.1/release/", "ubuntu-26.04.1-live-server-arm64.iso"
+        with patch("requests.get", side_effect=serve({
+                U.ARM64_URL: '<a href="26.04.1/">', folder + "SHA256SUMS": H1 + " *" + name})), \
+                patch("requests.head", return_value=MagicMock(status_code=200)):
+            v = U("server", arch="arm64").get_latest_version()
+        assert (v.download_url, v.checksum) == (folder + name, H1)
+
+    @pytest.mark.parametrize("name,distro,version", [
+        ("neon-user-desk-20261025-1825.iso", "kde_neon", "20261025-1825"),
+        ("antiX-26.1_x64-full.iso", "antix", "26.1"),
+        ("pclinuxos64-kde-darkstar-2026.12.iso", "pclinuxos", "2026.12"),
+        ("GhostBSD-26.3.R15.1p6.iso", "ghostbsd", "26.3.R15.1p6"),
+        ("GhostBSD-26.2-R15.1p6-XFCE.iso", "ghostbsd_xfce", "26.2-R15.1p6"),
+    ])
+    def test_new_names_recognized(self, name, distro, version):
+        e = iso(name, distro)
+        assert (e.distro_id, e.local_version) == (distro, version)

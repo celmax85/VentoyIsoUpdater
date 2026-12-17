@@ -1180,7 +1180,7 @@
       "filename_patterns": [
         "Nobara-[\\d.]+[^.]*\\.iso"
       ],
-      "version_regex": "Nobara-(\\d+(?:\\.\\d+)*)",
+      "version_regex": null,
       "checker": "nobara",
       "checker_variant": null,
       "logo_filename": "nobara.png",
@@ -1782,9 +1782,9 @@
       "category": "linux",
       "filename_patterns": [
         "neon-user-\\d{8}[^.]*-amd64\\.iso",
-        "neon-user-desktop-\\d{8}-\\d+\\.iso"
+        "neon-user-desk(?:top)?-\\d{8}-\\d+\\.iso"
       ],
-      "version_regex": "neon-user-(?:desktop-)?(\\d{8})",
+      "version_regex": "neon-user-(?:desk(?:top)?-)?(\\d{8}(?:-\\d+)?)",
       "checker": "kde_neon",
       "checker_variant": null,
       "logo_filename": "kde_neon.png",
@@ -1963,7 +1963,7 @@
       "name": "antiX Linux",
       "category": "linux",
       "filename_patterns": [
-        "antiX-[\\d.]+[^.]*amd64\\.iso"
+        "antiX-[\\d.]+[^.]*(?:amd64|x64)[^.]*\\.iso"
       ],
       "version_regex": "antiX-(\\d+(?:\\.\\d+)*)",
       "checker": "antix",
@@ -2046,9 +2046,9 @@
       "category": "linux",
       "filename_patterns": [
         "pclinuxos-[a-z]+-[\\d]+-x86_64\\.iso",
-        "pclinuxos[^.]*\\.iso"
+        "pclinuxos(?:64)?-[a-z-]+[\\d.]+\\.iso"
       ],
-      "version_regex": "pclinuxos[^-]*-(?:[a-z]+-)?(\\d+(?:\\.\\d+)*)",
+      "version_regex": "pclinuxos[^-]*-(?:[a-z]+-)*(\\d+(?:\\.\\d+)*)",
       "checker": "pclinuxos",
       "checker_variant": null,
       "logo_filename": "pclinuxos.png",
@@ -2461,9 +2461,9 @@
       "category": "bsd",
       "filename_patterns": [
         "GhostBSD[\\d.]+\\.STABLE-[^.]+\\.amd64\\.iso",
-        "GhostBSD-[\\d.]+-R[\\d.]+p?\\d*\\.iso"
+        "GhostBSD-[\\d.]+[-.]R[\\d.]+p?\\d*\\.iso"
       ],
-      "version_regex": "GhostBSD-?([\\d.]+-R[\\d.]+(?:p\\d+)?|[\\d.]+)",
+      "version_regex": "GhostBSD-?(\\d+(?:\\.\\d+)*[-.]R\\d+(?:\\.\\d+)*(?:p\\d+)?|\\d+(?:\\.\\d+)*)",
       "checker": "ghostbsd",
       "checker_variant": "mate",
       "logo_filename": "ghostbsd.png",
@@ -2486,9 +2486,9 @@
       "name": "GhostBSD XFCE",
       "category": "bsd",
       "filename_patterns": [
-        "GhostBSD-[\\d.]+-R[\\d.]+p?\\d*-XFCE\\.iso"
+        "GhostBSD-[\\d.]+[-.]R[\\d.]+p?\\d*-XFCE\\.iso"
       ],
-      "version_regex": "GhostBSD-([\\d.]+-R[\\d.]+(?:p\\d+)?)-XFCE",
+      "version_regex": "GhostBSD-([\\d.]+[-.]R[\\d.]+(?:p\\d+)?)-XFCE",
       "checker": "ghostbsd",
       "checker_variant": "xfce",
       "logo_filename": "ghostbsd.png",
@@ -2511,9 +2511,9 @@
       "name": "GhostBSD GERSHWIN",
       "category": "bsd",
       "filename_patterns": [
-        "GhostBSD-[\\d.]+-R[\\d.]+p?\\d*-GERSHWIN\\.iso"
+        "GhostBSD-[\\d.]+[-.]R[\\d.]+p?\\d*-GERSHWIN\\.iso"
       ],
-      "version_regex": "GhostBSD-([\\d.]+-R[\\d.]+(?:p\\d+)?)-GERSHWIN",
+      "version_regex": "GhostBSD-([\\d.]+[-.]R[\\d.]+(?:p\\d+)?)-GERSHWIN",
       "checker": "ghostbsd",
       "checker_variant": "gershwin",
       "logo_filename": "ghostbsd.png",
