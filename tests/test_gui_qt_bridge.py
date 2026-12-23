@@ -216,6 +216,23 @@ class TestDriveSession:
         assert marker["app_version"] == APP_VERSION and marker["created_with"] == "1.9.0"
         assert any(r["filename"] == "debian-13.2.0-amd64-netinst.iso" for r in session.model.rows())
 
+    def test_switching_drive_while_reorganizing(self, qapp, prefs, demo, catalog, tmp_path):
+        src = demo.drives[0]
+        mount = str(tmp_path / "old")
+        sparse_copytree(src.drive.mount_point, mount)
+        with open(os.path.join(mount, "debian-13.2.0-amd64-netinst.iso"), "wb") as f:
+            f.write(b"iso")
+        det = dc_replace(src, drive=dc_replace(src.drive, mount_point=mount))
+        _, session = make(qapp, demo, catalog, detect=lambda: [det])
+        first = session._drive_id
+        assert first in session._cache
+        session.reorganizeDrive()
+        session._drive_id, offer = "another", {"count": 1}      # another drive chosen meanwhile
+        session._set_layout(offer, ([], []))
+        settle(qapp, 8)
+        assert first not in session._cache                      # its old paths are forgotten
+        assert session.layoutOffer == {"count": 1, "busy": False}
+
     def test_missing_grub_icons_are_completed(self, qapp, prefs, demo, catalog, tmp_path):
         from PIL import Image
         src = demo.drives[0]

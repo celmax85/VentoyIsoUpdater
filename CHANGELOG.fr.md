@@ -37,6 +37,8 @@ Format basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - **La vérification d'intégrité de Memtest86+ échouait toujours** : l'empreinte publiée est celle du `.zip`, alors que la clé contient l'`.iso` décompressée. Le zip (léger) est désormais récupéré une fois, vérifié, et l'image qu'il contient hachée. Son empreinte publiée n'était d'ailleurs jamais trouvée pour les versions récentes (préfixe `v9.10/` dans `sha256sum.txt`) : les téléchargements n'étaient pas vérifiés non plus.
 - Memtest86+ ne propose plus le Memtest86 de PassMark (un autre produit, dont Ventoy ne peut pas démarrer le zip) comme dernière version.
 
+- **Un `ventoy.json` illisible n'est plus jamais remplacé** : un fichier modifié à la main avec une erreur de syntaxe était réécrit avec les seules règles d'icônes. Il est désormais laissé tel quel, et un fichier commençant par un BOM est lu normalement.
+
 ### Retiré
 - **Omarchy** du catalogue.
 

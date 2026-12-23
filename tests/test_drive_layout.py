@@ -134,6 +134,14 @@ class TestCleanup:
         assert sorted(os.listdir(mount)) == ["Docs", "System Volume Information", "TEST", "linux", "ventoy"]
         assert os.path.exists(notes) and os.path.exists(keep_iso) and os.path.exists(paused)
 
+    def test_user_files_with_sidecar_extensions_are_kept(self, tmp_path):
+        mount, d = drive(tmp_path)
+        for name in ("keys/private.asc", "torrents/film.torrent", "docs/contract.pdf.sig",
+                     "dl/video.mkv.part"):
+            touch(os.path.join(mount, *name.split("/")))
+        touch(os.path.join(mount, "old", "debian-13.2.0-amd64-netinst.iso.sha256"))
+        assert [os.path.basename(c.folder) for c in dl.plan_cleanup(mount, DB)] == ["old"]
+
     def test_folders_emptied_by_the_moves(self, tmp_path):
         mount, d = drive(tmp_path)
         iso = touch(os.path.join(mount, "Debian", "debian-13.2.0-amd64-netinst.iso"))

@@ -66,6 +66,21 @@ class TestLoadVentoyJson:
 
 # ── save_ventoy_json ──────────────────────────────────────────────────────────
 
+def test_unparsable_ventoy_json_is_never_replaced(tmp_path):
+    path = tmp_path / "ventoy.json"
+    broken = '{"theme": {"file": "/x"},}'
+    path.write_text(broken, encoding="utf-8")
+    assert add_menu_class_entry(str(path), "/linux/Debian", "debian") is False
+    assert path.read_text(encoding="utf-8") == broken
+
+
+def test_ventoy_json_with_bom_keeps_its_settings(tmp_path):
+    path = tmp_path / "ventoy.json"
+    path.write_text('{"theme": {"file": "/x"}}', encoding="utf-8-sig")
+    assert add_menu_class_entry(str(path), "/linux/Debian", "debian") is True
+    assert load_ventoy_json(str(path))["theme"] == {"file": "/x"}
+
+
 class TestSaveVentoyJson:
     def test_saves_and_reloads(self, tmp_dir):
         path = os.path.join(tmp_dir, "ventoy.json")

@@ -23,14 +23,32 @@ from core.logger import logger
 def load_ventoy_json(ventoy_json_path: str) -> dict:
     """Loads ventoy.json. Returns {} if absent or unreadable."""
     try:
-        with open(ventoy_json_path, encoding="utf-8") as f:
+        with open(ventoy_json_path, encoding="utf-8-sig") as f:
             return json.load(f)
     except Exception:
         return {}
 
 
+def _is_unreadable(ventoy_json_path: str) -> bool:
+    """True for an existing ventoy.json with content that can't be parsed
+    (hand-edited, a trailing comma…): load_ventoy_json() gives {} for it, so
+    saving would replace all of the user's settings."""
+    try:
+        with open(ventoy_json_path, encoding="utf-8-sig") as f:
+            text = f.read()
+        return bool(text.strip()) and not isinstance(json.loads(text), dict)
+    except FileNotFoundError:
+        return False
+    except (OSError, ValueError):
+        return True
+
+
 def save_ventoy_json(ventoy_json_path: str, data: dict) -> bool:
-    """Saves ventoy.json with clean indentation. Returns True on success."""
+    """Saves ventoy.json with clean indentation. Returns True on success.
+    An existing file that can't be parsed is left as it is (False)."""
+    if _is_unreadable(ventoy_json_path):
+        logger.warning("%s can't be parsed: left untouched", ventoy_json_path)
+        return False
     backup = ventoy_json_path + ".bak"
     backup_created = False
     if os.path.isfile(ventoy_json_path):

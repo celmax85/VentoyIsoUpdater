@@ -36,6 +36,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Several version patterns captured the dot of the extension** (`Hirens.BootCD.1.0.8.iso` → "1.0.8.", also Tails and Lakka), so the version was never up to date.
 - **Memtest86+ integrity check always failed**: the published hash is the `.zip`'s, while the drive holds the unzipped `.iso`. The (small) zip is now fetched once, verified, and the image inside hashed. Its published hash was also never found for recent releases (`v9.10/` prefix in `sha256sum.txt`), so downloads weren't verified either.
 - Memtest86+ no longer offers PassMark's Memtest86 (a different product, whose zip Ventoy can't boot) as its latest version.
+- **An unparsable `ventoy.json` is never replaced any more**: a hand-edited file with a syntax error was rewritten with only the icon rules. It is now left as it is, and a file starting with a BOM is read normally.
 
 ### Removed
 - **Omarchy** from the catalogue.

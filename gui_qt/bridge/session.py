@@ -424,6 +424,7 @@ class DriveSession(QObject):
         self._cancel_hash()
         self.layoutChanged.emit()
         db, version, keep = self.catalog.db, self._app_version, self._partial_downloads()
+        drive_id = self._drive_id
 
         def job(_ctx):
             done, failed = drive_layout.apply_layout(drive.mount_point, moves, drive.ventoy_json_path)
@@ -441,11 +442,15 @@ class DriveSession(QObject):
 
         def finished(res):
             self._layout_busy = False
-            self._set_layout({}, [])
             moved, failed, removed = res
             self.message.emit("error" if failed else "info", "layout:%d:%d:%d" % (moved, failed, removed))
-            self._cache.pop(self._drive_id, None)
-            self.rescan()
+            self._cache.pop(drive_id, None)
+            if drive_id == self._drive_id:
+                self._set_layout({}, [])
+                self.rescan()
+            else:                        # another drive was chosen meanwhile
+                self.layoutChanged.emit()
+                self._next_integrity()
 
         run_task(job, on_done=finished, on_failed=lambda m: finished((0, len(moves), 0)))
 

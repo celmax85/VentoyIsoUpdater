@@ -153,6 +153,8 @@ _JUNK = {"thumbs.db", "desktop.ini", ".ds_store", ".directory", "ehthumbs.db"}
 # files next to an image: moved with it, leftovers without it
 SIDECARS = (".sha256", ".sha256sum", ".sha512", ".md5", ".sig", ".asc", "-CHECKSUM", ".torrent")
 
+_IMAGE_EXTS = (".iso", ".img", ".wim", ".vhd", ".vhdx", ".efi", ".vtoy")
+
 
 @dataclass
 class Cleanup:
@@ -171,14 +173,16 @@ def is_leftover(name: str, patterns: list) -> bool:
     """A file that is of no use on its own: junk the OSes leave, a download
     the app never finished (".part"), an archive of a known image (the app
     unzips Memtest86+'s, older versions kept the zip, "…iso_1.zip" duplicates
-    included), a checksum or signature file."""
+    included), a checksum or signature file of an image. The same extensions
+    on anything else (a PGP key in .asc, a film's .torrent, video.mkv.part)
+    are the user's own files."""
     low = name.lower()
     if low in _JUNK or name.startswith("._"):
         return True
-    if low.endswith(".part"):
-        return True
-    if low.endswith(tuple(x.lower() for x in SIDECARS)):
-        return True
+    for ext in (".part", *SIDECARS):
+        if low.endswith(ext.lower()):
+            base = name[:-len(ext)]
+            return base.lower().endswith(_IMAGE_EXTS) or any(p.search(base) for p in patterns)
     if low.endswith(".zip"):
         base = re.sub(r"_\d+(\.zip)$", r"\1", name, flags=re.IGNORECASE)
         return any(p.search(base) for p in patterns)
