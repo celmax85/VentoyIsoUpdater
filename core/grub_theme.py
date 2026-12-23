@@ -506,8 +506,9 @@ def element_files(doc: ThemeDoc, eid: str, icon_classes=()) -> list[tuple[str, s
     if e.get("nine"):
         key = e["nine"]
         pattern = (doc.get_global(key) if e["scope"] == "global" else
-                   (doc.boot_menu().get(key) if doc.boot_menu() else None)) or DEFAULT_PATTERNS.get(key, "")
-        return list(zip(pattern_files(pattern), NINE))
+                   (doc.boot_menu().get(key) if doc.boot_menu() else None))
+        # no style = GRUB draws no picture there (a frameless menu): nothing is missing
+        return list(zip(pattern_files(pattern), NINE)) if pattern else []
     if eid == "background":
         img = doc.get_global("desktop-image")
         return [(img, "")] if img else []
@@ -651,6 +652,27 @@ def _pil_font(spec, scale=1.0):
         return ImageFont.load_default()
 
 
+def find_file(theme_dir: str, name: str) -> str:
+    """The theme file `name` ("icons/ubuntu.png") as GRUB finds it on the
+    drive's FAT/exFAT partition: case ignored (icons/Clonezilla.png serves
+    class "clonezilla"). "" when absent."""
+    if not theme_dir or not name:
+        return ""
+    path = os.path.join(theme_dir, name)
+    if os.path.isfile(path):
+        return path
+    cur = theme_dir
+    for part in name.replace("\\", "/").split("/"):
+        try:
+            match = next((e for e in os.listdir(cur) if e.lower() == part.lower()), None)
+        except OSError:
+            return ""
+        if match is None:
+            return ""
+        cur = os.path.join(cur, match)
+    return cur if os.path.isfile(cur) else ""
+
+
 def _load(theme_dir, name, overlay=None):
     from PIL import Image
     if not name:
@@ -659,25 +681,65 @@ def _load(theme_dir, name, overlay=None):
     try:
         if data is not None:
             return Image.open(io.BytesIO(data)).convert("RGBA")
-        path = os.path.join(theme_dir, name)
-        if os.path.isfile(path):
+        path = find_file(theme_dir, name)
+        if path:
             return Image.open(path).convert("RGBA")
     except Exception:
         return None
     return None
 
 
-def draw_nine(canvas, theme_dir, pattern, rect, overlay=None, parts=NINE):
-    """Draws a GRUB styled box (9 pieces, any of them may be missing)
-    around/inside rect. Returns the inner rect."""
-    from PIL import Image
+def _nine_images(theme_dir, pattern, overlay=None, parts=NINE) -> dict:
     files = dict(zip(parts, pattern_files(pattern, parts)))
-    img = {p: _load(theme_dir, f, overlay) for p, f in files.items()}
+    return {p: _load(theme_dir, f, overlay) for p, f in files.items()}
+
+
+def _pads(img: dict) -> tuple[int, int, int, int]:
+    """(left, right, top, bottom) border of a styled box, as GRUB measures
+    it: the widest/tallest piece of each side (missing pieces count 0)."""
+    def most(parts, attr):
+        return max((getattr(img[p], attr) for p in parts if img.get(p)), default=0)
+    return (most(("nw", "w", "sw"), "width"), most(("ne", "e", "se"), "width"),
+            most(("nw", "n", "ne"), "height"), most(("sw", "s", "se"), "height"))
+
+
+def nine_pads(theme_dir, pattern, overlay=None, parts=NINE) -> tuple[int, int, int, int]:
+    """(left, right, top, bottom) border of the styled box `pattern`."""
+    return _pads(_nine_images(theme_dir, pattern, overlay, parts)) if pattern else (0, 0, 0, 0)
+
+
+def selection_pieces(im, side: int) -> dict:
+    """{part: picture} of a selection highlight `im` drawn at the exact
+    item_height. GRUB draws the selected item's box item_height tall PLUS
+    its top and bottom pieces, from the top of the line, while lines are
+    only item_height + item_spacing apart: thick top/bottom pieces spill
+    over the next line. Here they are 1 px and transparent, and the
+    rounded ends sit in the left/right pieces, which GRUB stretches to
+    item_height (their own height): drawn without distortion, the box
+    covers its line and nothing more."""
+    from PIL import Image
+    w, h = im.size
+    b = max(1, min(side, (w - 1) // 2))
+    framed = Image.new("RGBA", (w, h + 2), (0, 0, 0, 0))
+    framed.alpha_composite(im.convert("RGBA"), (0, 1))
+    xs, ys = (0, b, w - b, w), (0, 1, h + 1, h + 2)
+    out = {}
+    for r, row in enumerate((("nw", "n", "ne"), ("w", "c", "e"), ("sw", "s", "se"))):
+        for c, part in enumerate(row):
+            out[part] = framed.crop((xs[c], ys[r], xs[c + 1], ys[r + 1]))
+    return out
+
+
+def draw_nine(canvas, theme_dir, pattern, rect, overlay=None, parts=NINE, around=False):
+    """Draws a GRUB styled box (9 pieces, any of them may be missing)
+    inside rect, or with `around` (GRUB's set_content_size) with rect as
+    its content and the borders outside it. Returns the inner rect."""
+    from PIL import Image
+    img = _nine_images(theme_dir, pattern, overlay, parts)
     x, y, w, h = rect
-    lw = max((img[p].width for p in ("nw", "w", "sw") if img.get(p)), default=0)
-    rw = max((img[p].width for p in ("ne", "e", "se") if img.get(p)), default=0)
-    th = max((img[p].height for p in ("nw", "n", "ne") if img.get(p)), default=0)
-    bh = max((img[p].height for p in ("sw", "s", "se") if img.get(p)), default=0)
+    lw, rw, th, bh = _pads(img)
+    if around:
+        x, y, w, h = x - lw, y - th, w + lw + rw, h + th + bh
     cw, ch = max(1, w - lw - rw), max(1, h - th - bh)
     boxes = {"nw": (x, y, lw, th), "n": (x + lw, y, cw, th), "ne": (x + lw + cw, y, rw, th),
              "w": (x, y + th, lw, ch), "c": (x + lw, y + th, cw, ch), "e": (x + lw + cw, y + th, rw, ch),
@@ -722,7 +784,13 @@ def render(doc: ThemeDoc, theme_dir: str, W: int, H: int, items=(), selected: in
         f = _pil_font(bm.get("item_font") or "Unifont Regular 16")
         fs = _pil_font(bm.get("selected_item_font") or bm.get("item_font") or "Unifont Regular 16")
         pad, ih, sp = m["item_padding"], m["item_height"], m["item_spacing"]
-        visible = max(1, (h - 2 * pad + sp) // max(1, ih + sp))
+        # As GRUB (gfxmenu/gui_list.c): lines are ih + sp apart; the selected
+        # line's box is its content (ih tall) plus the box's top and bottom
+        # pieces, drawn from the top of the line, and its icon and text move
+        # down by the top piece. Thick top/bottom pieces cover the next line.
+        sel_style = bm.get("selected_item_pixmap_style") or ""
+        s_left, s_right, s_top, s_bottom = nine_pads(theme_dir, sel_style, overlay)
+        visible = max(1, (h - 2 * pad + sp - s_top - s_bottom) // max(1, ih + sp))
         sb = "scrollbar" in lay and len(items) > visible
         inner_w = w - 2 * pad - (m["scrollbar_width"] + 4 if sb else 0)
         first = max(0, min(selected - visible + 1, len(items) - visible)) if selected >= visible else 0
@@ -730,9 +798,10 @@ def render(doc: ThemeDoc, theme_dir: str, W: int, H: int, items=(), selected: in
             i = first + row
             iy = y + pad + row * (ih + sp)
             if i == selected:
-                draw_nine(canvas, theme_dir, bm.get("selected_item_pixmap_style") or "",
-                          (x + pad, iy, inner_w, ih), overlay)
-            tx = x + pad + 4
+                draw_nine(canvas, theme_dir, sel_style,
+                          (x + pad + s_left, iy + s_top, inner_w - s_left - s_right, ih), overlay, around=True)
+                iy += s_top
+            tx = x + pad + max(4, s_left)
             ic = _load(theme_dir, icon, overlay) if icon else None
             if ic is not None:
                 ic = ic.resize((m["icon_width"], m["icon_height"]), Image.BILINEAR)
@@ -816,6 +885,141 @@ def slice_nine(image_bytes: bytes, prefix: str, border: Optional[int] = None) ->
             piece.save(buf, "PNG")
             out["%s_%s.png" % (prefix, part)] = buf.getvalue()
     return out
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+#  Default pictures: a sober set for whatever the theme expects but lacks
+#  ("Installer un jeu par défaut" in the editor)
+# ──────────────────────────────────────────────────────────────────────────────
+
+# element / role -> (fill RGBA, outline RGBA, corner radius, picture size, slice border)
+DEFAULT_LOOK = {
+    "menu":      ((16, 24, 38, 205), (88, 108, 138, 230), 12, (48, 48), 14),
+    "terminal":  ((10, 14, 22, 240), (88, 108, 138, 230), 6, (32, 32), 8),
+    "selection": ((15, 118, 110, 235), (45, 212, 191, 255), 8, (32, 32), 9),
+    "bar":       ((255, 255, 255, 38), (255, 255, 255, 96), 5, (24, 14), 5),
+    "highlight": ((20, 184, 166, 235), (94, 234, 212, 255), 5, (24, 14), 5),
+    "frame":     ((255, 255, 255, 26), (255, 255, 255, 70), 5, (12, 36), 6),
+    "thumb":     ((255, 255, 255, 150), (255, 255, 255, 200), 5, (12, 36), 6),
+}
+
+
+def _png(im) -> bytes:
+    buf = io.BytesIO()
+    im.save(buf, "PNG")
+    return buf.getvalue()
+
+
+def _box(role: str):
+    from PIL import Image, ImageDraw
+    fill, outline, radius, (w, h), border = DEFAULT_LOOK[role]
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    ImageDraw.Draw(im).rounded_rectangle((0, 0, w - 1, h - 1), radius=min(radius, (min(w, h) - 1) // 2),
+                                         fill=fill, outline=outline, width=1)
+    return im, border
+
+
+def _slice(im, border: int, parts) -> dict:
+    """Cuts a picture into GRUB pieces: NINE (3x3) or VSLICE (top/middle/bottom)."""
+    w, h = im.size
+    b = max(1, min(border, (min(w, h) - 1) // 2))
+    ys = (0, b, h - b, h)
+    if tuple(parts) == VSLICE:
+        return {p: im.crop((0, ys[i], w, ys[i + 1])) for i, p in enumerate(VSLICE)}
+    xs = (0, b, w - b, w)
+    out = {}
+    for r, row in enumerate((("nw", "n", "ne"), ("w", "c", "e"), ("sw", "s", "se"))):
+        for c, part in enumerate(row):
+            out[part] = im.crop((xs[c], ys[r], xs[c + 1], ys[r + 1]))
+    return out
+
+
+def _pieces(role: str, pattern: str, parts=NINE) -> dict[str, bytes]:
+    im, border = _box(role)
+    pieces = _slice(im, border, parts)
+    return {name: _png(pieces[p]) for p, name in zip(parts, pattern_files(pattern, parts))}
+
+
+def default_icon(cls: str, size: int = 64) -> bytes:
+    """A plain icon for a menu class nobody ships a logo for: rounded tile
+    with the class's initial."""
+    from PIL import Image, ImageDraw
+    im = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((2, 2, size - 3, size - 3), radius=size // 5, fill=(15, 118, 110, 255),
+                        outline=(94, 234, 212, 255), width=2)
+    letter = (cls[:1] or "?").upper()
+    try:
+        from PIL import ImageFont
+        f = ImageFont.truetype(os.path.join(_FONT_DIR, "Inter-Bold.ttf"), int(size * 0.5))
+    except OSError:
+        from PIL import ImageFont
+        f = ImageFont.load_default()
+    box = d.textbbox((0, 0), letter, font=f)
+    d.text(((size - (box[2] - box[0])) / 2 - box[0], (size - (box[3] - box[1])) / 2 - box[1]),
+           letter, font=f, fill=(255, 255, 255, 255))
+    return _png(im)
+
+
+def default_background(W: int = 1920, H: int = 1080) -> bytes:
+    """A dark vertical gradient, the size of the screen."""
+    from PIL import Image
+    top, bottom = (12, 18, 32), (22, 44, 58)
+    col = Image.new("RGB", (1, H))
+    for y in range(H):
+        t = y / max(1, H - 1)
+        col.putpixel((0, y), tuple(int(a + (b - a) * t) for a, b in zip(top, bottom)))
+    return _png(col.resize((W, H)))
+
+
+def default_files(doc: ThemeDoc, eid: str, theme_dir: str, exists=os.path.isfile,
+                  icon_classes=(), icon_for=None, screen=(1920, 1080)) -> dict[str, bytes]:
+    """{file name relative to the theme folder: png bytes} for every file
+    the element expects and that is missing. `icon_for(cls)` may return
+    the bytes of a real logo for a menu class (else a plain tile is drawn).
+    Fonts can't be made up: {} for "fonts"."""
+    def missing(name):
+        return bool(name) and not exists(os.path.join(theme_dir, name))
+
+    out: dict[str, bytes] = {}
+    e = element(eid)
+    if e.get("nine"):
+        key = e["nine"]
+        pattern = (doc.get_global(key) if e["scope"] == "global" else
+                   (doc.boot_menu().get(key) if doc.boot_menu() else None)) or DEFAULT_PATTERNS.get(key, "")
+        if eid == "selection":
+            bm = doc.boot_menu()
+            ih = max(8, _int(bm.get("item_height") if bm else None, MENU_DEFAULTS["item_height"]))
+            fill, outline, radius, (w, _), border = DEFAULT_LOOK["selection"]
+            from PIL import Image, ImageDraw
+            im = Image.new("RGBA", (w, ih), (0, 0, 0, 0))
+            ImageDraw.Draw(im).rounded_rectangle((0, 0, w - 1, ih - 1), radius=min(radius, (min(w, ih) - 1) // 2),
+                                                 fill=fill, outline=outline, width=1)
+            pieces = selection_pieces(im, border)
+            out = {name: _png(pieces[p]) for p, name in zip(NINE, pattern_files(pattern, NINE))}
+        else:
+            out = _pieces(eid, pattern)
+    elif eid == "countdown":
+        bar = doc.timeout_bar()
+        for key, role in (("bar_style", "bar"), ("highlight_style", "highlight")):
+            pat = bar.get(key) if bar else None
+            if pat and pat.strip() != "*":
+                out.update(_pieces(role, pat))
+    elif eid == "scrollbar":
+        bm = doc.boot_menu()
+        for key, role in (("scrollbar_frame", "frame"), ("scrollbar_thumb", "thumb")):
+            pat = bm.get(key) if bm else None
+            if pat:
+                out.update(_pieces(role, pat, VSLICE))
+    elif eid == "background":
+        img = doc.get_global("desktop-image")
+        if img:
+            out[img] = default_background(*screen)
+    elif eid == "icons":
+        for cls in icon_classes:
+            data = icon_for(cls) if icon_for else None
+            out["icons/%s.png" % cls] = data or default_icon(cls)
+    return {name: data for name, data in out.items() if missing(name)}
 
 
 def grub_mkfont() -> Optional[str]:

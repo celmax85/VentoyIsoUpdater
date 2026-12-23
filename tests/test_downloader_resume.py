@@ -120,6 +120,27 @@ class TestDownloadResumable:
         assert server.requests[-1] == f"bytes={kept}-"
         assert open(dest, "rb").read() == DATA
 
+    def test_received_digest_survives_a_cut(self, server, tmp_path):
+        server.cut_after = 200_000
+        dest, got = str(tmp_path / "a.iso"), dl.ReceivedDigest()
+        with pytest.raises(dl.DownloadInterrupted):
+            dl.download_resumable(server.url, dest, chunk_size=8192, received=got)
+        dl.download_resumable(server.url, dest, received=got)
+        assert server.requests[-1].startswith("bytes=") and got.hexdigest() == sha(DATA)
+
+    def test_received_digest_unknown_for_a_foreign_part(self, server, tmp_path):
+        dest, got = str(tmp_path / "a.iso"), dl.ReceivedDigest()
+        with open(dl.partial_path(dest), "wb") as f:
+            f.write(DATA[:250_000])
+        dl.download_resumable(server.url, dest, received=got)
+        assert got.hexdigest() is None                 # never claims what it didn't see
+        server.ranges = False                          # restarted from zero: all seen
+        with open(dl.partial_path(dest), "wb") as f:
+            f.write(b"garbage")
+        got = dl.ReceivedDigest()
+        dl.download_resumable(server.url, dest, received=got)
+        assert got.hexdigest() == sha(DATA)
+
     def test_cancel_keeps_part(self, server, tmp_path):
         dest = str(tmp_path / "a.iso")
         ev = threading.Event()

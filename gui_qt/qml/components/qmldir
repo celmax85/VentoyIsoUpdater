@@ -38,3 +38,6 @@ Toast 1.0 Toast.qml
 AppMenu 1.0 AppMenu.qml
 AppMenuItem 1.0 AppMenuItem.qml
 SelectionDialog 1.0 SelectionDialog.qml
+LayoutDialog 1.0 LayoutDialog.qml
+DistroDetailDialog 1.0 DistroDetailDialog.qml
+ThemeGalleryDialog 1.0 ThemeGalleryDialog.qml

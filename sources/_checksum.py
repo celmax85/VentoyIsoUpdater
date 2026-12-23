@@ -21,7 +21,8 @@ def fetch_gnu_hashsum(url: str, filename: str, hex_len: int = 64, timeout: int =
     Downloads a checksum file in GNU coreutils format
     (e.g. 'SHA256SUMS', 'sha512sum.txt', '<file>.sha512sum') and returns
     the checksum associated with `filename`, or None if absent/unreachable.
-    Accepted formats: "<hash>  <filename>" and "<hash> *<filename>".
+    Accepted formats: "<hash>  <filename>" and "<hash> *<filename>"
+    (the name may start with "./" or "../").
     `hex_len`: checksum length in hex characters (64 = sha256,
     128 = sha512, 32 = md5, 40 = sha1).
     """
@@ -32,7 +33,7 @@ def fetch_gnu_hashsum(url: str, filename: str, hex_len: int = 64, timeout: int =
         logger.debug("%s: failed, ignored: %s", __name__, _exc)
         return None
     pattern = re.compile(
-        r"^([0-9a-fA-F]{" + str(hex_len) + r"})\s+\*?(?:\./)?" + re.escape(filename) + r"\s*$",
+        r"^([0-9a-fA-F]{" + str(hex_len) + r"})\s+\*?(?:\.{1,2}/)?" + re.escape(filename) + r"\s*$",
         re.MULTILINE,
     )
     m = pattern.search(resp.text)

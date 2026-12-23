@@ -13,7 +13,7 @@ from typing import Callable, Optional
 
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
-from core.version_checker import MANUAL_CHECKERS
+from core.version_checker import is_manual
 from gui_qt.bridge.addisos import fold, matches
 from gui_qt.i18n import translate_text
 
@@ -96,7 +96,7 @@ class Search(QObject):
         out = []
         for d in found:
             cat = self._t(CATEGORIES.get(d.get("category", ""), "")) if d.get("category") in CATEGORIES else ""
-            manual = d.get("checker") in MANUAL_CHECKERS
+            manual = is_manual(d)
             out.append(({"section": "add", "title": d.get("name", d["id"]), "subtitle": cat,
                          "logo": self.catalog.logo_url(d["id"]), "tint": self.catalog.color(d["id"]),
                          "icon": "", "shortcut": "", "badge": "", "badgeKind": "manual" if manual else "add",

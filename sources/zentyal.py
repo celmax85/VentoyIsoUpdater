@@ -1,28 +1,19 @@
 """
 Version checker for Zentyal.
-Source: SourceForge project zentyal/files/
+Source: https://download.zentyal.com/ (directory listing, with a ".md5" file
+per ISO). SourceForge, used before, only has old releases.
 """
 
 import re
 import requests
 from typing import Optional
 from sources.base import BaseChecker, VersionInfo
+from sources._checksum import fetch_gnu_hashsum
 from core.logger import logger
 
 
-def _fetch_md5(url: str, filename: str) -> Optional[str]:
-    """Fetches an MD5 checksum from a SourceForge '<file>.md5' sidecar."""
-    try:
-        resp = requests.get(url, timeout=10, headers={"User-Agent": "Mozilla/5.0"})
-        resp.raise_for_status()
-    except Exception:
-        return None
-    m = re.search(r"([0-9a-fA-F]{32})\s+\*?" + re.escape(filename), resp.text)
-    return m.group(1).lower() if m else None
-
-
 class ZentyalChecker(BaseChecker):
-    SF_URL = "https://sourceforge.net/projects/zentyal/files/"
+    BASE_URL = "https://download.zentyal.com/"
 
     def get_latest_version(self) -> Optional[VersionInfo]:
         versions = self.get_all_versions()
@@ -31,13 +22,13 @@ class ZentyalChecker(BaseChecker):
     def get_all_versions(self) -> list[VersionInfo]:
         try:
             resp = requests.get(
-                self.SF_URL,
+                self.BASE_URL,
                 timeout=10,
                 headers={"User-Agent": "Mozilla/5.0"}
             )
             resp.raise_for_status()
             matches = re.findall(
-                r"(zentyal-([\d.]+)-[^\"'\s<>]+\.iso)",
+                r"(zentyal-(\d+(?:\.\d+)*)-[^\"'\s<>]*amd64\.iso)\b",
                 resp.text, re.IGNORECASE
             )
             seen = set()
@@ -46,8 +37,8 @@ class ZentyalChecker(BaseChecker):
                 if filename in seen:
                     continue
                 seen.add(filename)
-                dl_url = f"{self.SF_URL}{filename}/download"
-                checksum = _fetch_md5(f"{self.SF_URL}{filename}.md5/download", filename)
+                dl_url = self.BASE_URL + filename
+                checksum = fetch_gnu_hashsum(dl_url + ".md5", filename, hex_len=32)
                 results.append(VersionInfo(
                     version=version,
                     download_url=dl_url,
@@ -64,5 +55,5 @@ class ZentyalChecker(BaseChecker):
             return []
 
     def parse_local_version(self, filename: str) -> Optional[str]:
-        m = re.search(r"zentyal-([\d.]+)", filename, re.IGNORECASE)
+        m = re.search(r"zentyal-(\d+(?:\.\d+)*)", filename, re.IGNORECASE)
         return m.group(1) if m else None

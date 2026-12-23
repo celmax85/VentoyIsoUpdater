@@ -11,6 +11,7 @@ Item {
     property string view: "needs"          // needs | catalog
     onViewChanged: flick.contentY = 0
     signal openVersions(string distroId)
+    signal openDetails(string distroId)
     signal openSelection(string selectionId)
     signal profileCreated()
     readonly property bool searching: addIsos.query.trim() !== ""
@@ -155,6 +156,7 @@ Item {
                             Layout.preferredWidth: page.cellWidth(grid1)
                             Layout.alignment: Qt.AlignTop
                             onVersionsRequested: (id) => page.openVersions(id)
+                            onDetailsRequested: (id) => page.openDetails(id)
                         }
                     }
                 }
@@ -241,6 +243,7 @@ Item {
                             Layout.preferredWidth: page.cellWidth(grid3)
                             Layout.fillHeight: true
                             onVersionsRequested: (id) => page.openVersions(id)
+                            onDetailsRequested: (id) => page.openDetails(id)
                         }
                     }
                 }
@@ -306,8 +309,9 @@ Item {
                                 }
                                 ColumnLayout {
                                     Layout.fillWidth: true
+                                    Layout.minimumWidth: 0
                                     spacing: 3
-                                    UiText { text: page.label(sel.modelData, "label"); font.weight: Font.Bold }
+                                    UiText { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: page.label(sel.modelData, "label"); font.weight: Font.Bold }
                                     UiText { Layout.fillWidth: true; text: sel.modelData.names; px: 12; color: Theme.muted; wrapMode: Text.WordWrap }
                                     UiText {
                                         px: 12
@@ -318,6 +322,7 @@ Item {
                                     }
                                     AppButton {
                                         Layout.topMargin: 4
+                                        Layout.maximumWidth: parent.width
                                         kind: "ghost"
                                         implicitHeight: 28
                                         iconName: "sliders"
@@ -394,6 +399,7 @@ Item {
                             Layout.fillHeight: true
                             compact: true
                             onVersionsRequested: (id) => page.openVersions(id)
+                            onDetailsRequested: (id) => page.openDetails(id)
                         }
                     }
                 }

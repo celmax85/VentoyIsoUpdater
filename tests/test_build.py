@@ -42,3 +42,10 @@ def test_the_old_interface_is_gone():
     for name in ("requirements.txt", "pyproject.toml", "requirements-lock.txt", "main.py"):
         text = open(os.path.join(ROOT, name), encoding="utf-8").read().lower()
         assert "customtkinter" not in text, name
+
+
+def test_app_version_matches_pyproject():
+    import tomllib
+    from core.version import APP_VERSION
+    with open(os.path.join(ROOT, "pyproject.toml"), "rb") as f:
+        assert tomllib.load(f)["project"]["version"] == APP_VERSION

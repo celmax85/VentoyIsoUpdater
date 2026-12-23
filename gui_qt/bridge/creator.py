@@ -29,9 +29,9 @@ AFTERS = ("none", "profile", "pick")
 WAIT_DRIVE_MS = 25000            # how long we wait for the new drive to show up
 
 
-def vi_manual():
-    from core.version_checker import MANUAL_CHECKERS
-    return MANUAL_CHECKERS
+def vi_manual(cfg: dict) -> bool:
+    from core.version_checker import is_manual
+    return is_manual(cfg)
 
 
 class UsbListModel(DictListModel):
@@ -386,11 +386,24 @@ class DriveCreator(QObject):
         self._stop_waiting()
         self._result = "ok" if found else "replug"
         self._step = 5
+        if found:
+            self._mark_new_drive()
         if self._after == "profile" and self.add_isos is not None and self.profiles is not None and found:
             for distro_id in self._fillable(self.profiles.distroIds(self._profile)):
                 self.add_isos.add(distro_id)
         self.changed.emit()
         self.finished.emit(self._after)
+
+    def _mark_new_drive(self):
+        """Writes on the new drive which version of the app created it
+        (core.drive_layout): a later version offers to reorganize it."""
+        det = self.drives.current_detected() if self.drives is not None else None
+        mount = getattr(getattr(det, "drive", None), "mount_point", "")
+        if not mount:
+            return
+        from core import drive_layout
+        from core.version import APP_VERSION
+        run_task(lambda _c: drive_layout.write_marker(mount, APP_VERSION))
 
     def _fillable(self, ids) -> list:
         """Systems downloaded on their own: Windows (manual download from
@@ -398,7 +411,7 @@ class DriveCreator(QObject):
         if self.catalog is None:
             return list(ids)
         db = {d["id"]: d for d in self.catalog.db.get("distros", []) if "id" in d}
-        return [i for i in ids if i in db and db[i].get("checker") not in vi_manual()]
+        return [i for i in ids if i in db and not vi_manual(db[i])]
 
     # -- QML properties -----------------------------------------------------------------
     def _prop(name, kind, convert=None, check=None, reset_ack=False, notify=changed):

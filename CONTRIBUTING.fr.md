@@ -89,6 +89,24 @@ Quand une distribution remplit ces critères :
    `amd64`/`x86_64`), sinon une ISO ARM64 présente sur la clé est
    reconnue comme l'ISO x86_64.
 
+### Éditions de bureau (familles)
+
+Quand une distribution propose le même système avec plusieurs bureaux
+(Ubuntu et ses variantes, les spins Fedora, Linux Mint Cinnamon/MATE/Xfce…),
+chaque bureau garde sa propre entrée (variante du checker, motifs, id de
+profil), mais « Ajouter des ISO » n'affiche **qu'une carte** et demande le
+bureau après « + Ajouter ». Pour regrouper des entrées :
+
+1. Ajoutez (ou réutilisez) une famille dans la liste `"families"` en tête
+   de `data/distros.json` : `{"id": "manjaro", "name": "Manjaro",
+   "default": "manjaro_kde"}` — `default` est l'édition dont la carte
+   affiche la version, la taille et la description.
+2. Sur chaque entrée membre, mettez `"family": "<id>"` et un libellé
+   `"edition"` dans les deux langues (`{"fr": "KDE Plasma", "en": "KDE Plasma"}`).
+
+Ne regroupez que les bureaux d'un même produit : une édition serveur, un
+build matériel (Pop!_OS NVIDIA) ou une entrée ARM64 garde sa propre carte.
+
 ## Tests
 
 ```bash

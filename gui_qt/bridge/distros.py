@@ -110,11 +110,19 @@ class DistroCatalog(QObject):
             return ""
         candidates = []
         if icons_dir and cfg.get("grub_class"):
-            candidates.append(os.path.join(icons_dir, cfg["grub_class"] + ".png"))
+            from core.grub_theme import find_file
+            on_drive = find_file(icons_dir, cfg["grub_class"] + ".png")
+            if on_drive:
+                candidates.append(on_drive)
         logo_file = cfg.get("logo_filename") or ""
         if logo_file and os.path.basename(logo_file) == logo_file:
             candidates.append(os.path.join(ASSETS_DIR, "logos", logo_file))
             candidates.append(os.path.join(self.cache_dir, logo_file))
+        # "local:Pop!OS.png": a logo shipped under another name in assets/logos
+        url = cfg.get("logo_url") or ""
+        local = url[len("local:"):] if url.startswith("local:") else ""
+        if local and os.path.basename(local) == local:
+            candidates.append(os.path.join(ASSETS_DIR, "logos", local))
         for path in candidates:
             if os.path.isfile(path):
                 return path

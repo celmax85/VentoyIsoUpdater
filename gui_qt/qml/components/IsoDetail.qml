@@ -88,7 +88,11 @@ Card {
                 Flow {
                     Layout.fillWidth: true
                     spacing: 8
-                    UiText { text: qsTr("Version %1").arg(root.has ? root.iso.localVersion : ""); font.weight: Font.DemiBold }
+                    UiText {
+                        text: root.has && root.iso.localVersion !== "" ? qsTr("Version %1").arg(root.iso.localVersion)
+                                                                       : qsTr("Ancienne version")
+                        font.weight: Font.DemiBold
+                    }
                     UiText { text: "→"; color: Theme.muted }
                     UiText { text: qsTr("%1 disponible").arg(root.has ? root.iso.latestVersion : ""); font.weight: Font.Bold; color: Theme.warn }
                 }
@@ -103,6 +107,15 @@ Card {
                           ? qsTr("Mettre à jour (%1)").arg(Fmt.size(root.iso.latestSizeBytes))
                           : qsTr("Mettre à jour")
                     onClicked: session.updateIso(session.selectedIndex)
+                }
+                // no direct link (Windows 10/11): the publisher's page
+                AppButton {
+                    Layout.fillWidth: true
+                    implicitHeight: 42
+                    iconName: "external"
+                    visible: !root.downloading && root.has && !root.iso.canUpdate && root.iso.manualVerifyUrl !== ""
+                    text: qsTr("Télécharger sur le site officiel")
+                    onClicked: session.openHomepage(session.selectedIndex)
                 }
                 // download in progress for this ISO
                 ColumnLayout {
@@ -397,19 +410,27 @@ Card {
     component Integrity: RowLayout {
         id: integ
         readonly property string state: root.has ? root.iso.integrity : "unknown"
+        // Windows: one hash per language of the current release, not one for this file
+        readonly property bool release: root.has && root.iso.checksum === "" && (root.iso.checksumAlts || []).length > 0
+        // no published hash: compared with what the app received when downloading it
+        readonly property bool copy: root.has && root.iso.integrityBasis === "copy"
         spacing: 4
         // verified
         Icon { visible: integ.state === "ok"; name: "check"; size: 14; color: Theme.ok }
         UiText {
             visible: integ.state === "ok"
             px: 13; color: Theme.ok; font.weight: Font.DemiBold
-            text: qsTr("Fichier intact (%1)").arg(root.algo)
+            text: integ.copy ? qsTr("Copie intacte (%1)").arg("SHA-256") : qsTr("Fichier intact (%1)").arg(root.algo)
         }
         Icon { visible: integ.state === "bad"; name: "warning"; size: 14; color: Theme.danger }
         UiText {
             visible: integ.state === "bad"
             px: 13; color: Theme.danger; font.weight: Font.DemiBold
-            text: qsTr("Fichier abîmé ou modifié (%1)").arg(root.algo)
+            text: integ.copy ? qsTr("La copie sur la clé diffère du fichier téléchargé (%1)").arg("SHA-256")
+                : integ.release ? qsTr("Ne correspond à aucune ISO publiée pour la version actuelle (%1)").arg(root.algo)
+                                : qsTr("Fichier abîmé ou modifié (%1)").arg(root.algo)
+            wrapMode: Text.WordWrap
+            Layout.fillWidth: true
         }
         // in progress
         Spinner { visible: integ.state === "checking"; size: 13 }
@@ -423,7 +444,13 @@ Card {
             px: 13; color: Theme.danger
             text: qsTr("Lecture du fichier impossible")
         }
-        // can be verified
+        // will be verified by itself (queued behind the others)
+        UiText {
+            visible: integ.state === "unknown" && root.has && root.iso.canVerify === true
+            px: 13
+            color: Theme.muted
+            text: qsTr("Vérification automatique en attente…")
+        }
         AbstractButton {
             id: verify
             visible: integ.state === "unknown" && root.has && root.iso.canVerify === true
@@ -431,7 +458,7 @@ Card {
             focusPolicy: Qt.StrongFocus
             Accessible.role: Accessible.Button
             Accessible.name: text
-            text: qsTr("Vérifier l'intégrité (%1)").arg(root.algo)
+            text: qsTr("Maintenant")
             onClicked: session.verifyIntegrity(session.selectedIndex)
             background: null
             contentItem: UiText {
@@ -453,8 +480,12 @@ Card {
             size: 24
             iconSize: 15
             iconName: "help"
-            label: integ.state === "unknown" && root.has && root.iso.status === "outdated"
+            label: integ.copy
+                   ? qsTr("L'éditeur ne publie pas d'empreinte pour ce fichier : on compare ce qui est sur la clé avec ce qui a été reçu au téléchargement. Ça détecte une copie abîmée, sans prouver que le fichier est authentique.")
+                   : integ.state === "unknown" && root.has && root.iso.status === "outdated"
                    ? qsTr("L'éditeur publie l'empreinte de sa dernière version seulement : on ne peut comparer que si ta clé a cette version.")
+                   : integ.release
+                   ? qsTr("Microsoft publie l'empreinte de son ISO actuelle dans chaque langue : on cherche celle de ton fichier parmi elles. Une ISO plus ancienne n'y figure pas.")
                    : qsTr("On compare une empreinte du fichier avec celle publiée par l'éditeur : si elles sont identiques, le fichier n'a pas été abîmé ni modifié.")
         }
         Item { Layout.fillWidth: true }

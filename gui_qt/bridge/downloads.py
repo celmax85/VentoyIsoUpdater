@@ -23,7 +23,7 @@ from PySide6.QtCore import Property, QObject, QTimer, Signal, Slot
 import core.preferences as prefs
 from core.downloader import (
     DownloadCancelled, DownloadError, DownloadInterrupted, NotEnoughSpace,
-    RateLimiter, download_resumable, partial_path,
+    RateLimiter, ReceivedDigest, download_resumable, partial_path,
 )
 from core.logger import logger
 from gui_qt.bridge.listmodel import DictListModel
@@ -78,6 +78,7 @@ class Job:
     discard: bool = False       # cancelled: the worker removes its .part file
     idle: threading.Event = field(default_factory=threading.Event)
     samples: list = field(default_factory=list)
+    received: ReceivedDigest = field(default_factory=ReceivedDigest)
 
     def __post_init__(self):
         self.idle.set()
@@ -208,7 +209,8 @@ class DownloadQueue(QObject):
                     path = fetch(job.url, job.dest_path, on_progress=progress,
                                  checksum=job.checksum or None,
                                  checksum_type=job.checksum_type or "sha256",
-                                 cancel_event=ctx.event, rate_limiter=limiter)
+                                 cancel_event=ctx.event, rate_limiter=limiter,
+                                 received=None if job.checksum else job.received)
                 except DownloadCancelled:
                     return ("cancelled", "", "")
                 except NotEnoughSpace as e:
@@ -286,6 +288,8 @@ class DownloadQueue(QObject):
         return {"downloadId": job.id, "name": job.name, "path": job.final_path,
                 "replaces": job.replaces, "replacesBytes": size, "oldVersion": job.old_version,
                 "driveId": job.drive_id, "verified": bool(job.checksum),
+                "receivedSha256": (not job.checksum and job.received.hexdigest()) or "",
+                "checksum": job.checksum, "checksumType": job.checksum_type, "destPath": job.dest_path,
                 "error": job.error, "errorKind": job.error_kind}
 
     # -- user actions ------------------------------------------------------------------

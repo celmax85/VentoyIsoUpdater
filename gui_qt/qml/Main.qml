@@ -129,6 +129,7 @@ ApplicationWindow {
         id: addPage
         AddPage {
             onOpenVersions: (id) => versionsDialog.show(id, "")
+            onOpenDetails: (id) => distroDetail.show(id)
             onOpenSelection: (id) => selectionDialog.show(id)
             onProfileCreated: toast.show("info", qsTr("Profil créé : tu le retrouves dans la barre latérale."))
         }
@@ -204,6 +205,7 @@ ApplicationWindow {
     CleanupDialog { parent: Overlay.overlay }
     SpaceDialog { parent: Overlay.overlay }
     VersionsDialog { id: versionsDialog; parent: Overlay.overlay }
+    DistroDetailDialog { id: distroDetail; parent: Overlay.overlay }
     SelectionDialog {
         id: selectionDialog
         parent: Overlay.overlay
@@ -221,7 +223,15 @@ ApplicationWindow {
     }
     Connections {
         target: session
-        function onMessage(kind, text) { toast.show(kind, qsTr("Impossible de supprimer %1.").arg(text)) }
+        function onMessage(kind, text) {
+            if (text.indexOf("layout:") === 0) {
+                var n = text.split(":")
+                toast.show(kind, n[2] !== "0"
+                           ? qsTr("%1 fichiers rangés, %2 n'ont pas pu être déplacés.").arg(n[1]).arg(n[2])
+                           : qsTr("Clé mise à jour : %1 fichiers rangés, %2 dossiers inutiles supprimés.")
+                             .arg(n[1]).arg(n[3] || "0"))
+            } else toast.show(kind, qsTr("Impossible de supprimer %1.").arg(text))
+        }
     }
     Connections {
         target: profiles
@@ -242,6 +252,7 @@ ApplicationWindow {
             var texts = {
                 "saved": qsTr("Thème enregistré sur la clé. L'ancienne version de chaque fichier remplacé est gardée en .bak."),
                 "imported": qsTr("Thème importé. Vérifie l'aperçu puis enregistre-le sur la clé."),
+                "preset": qsTr("Thème appliqué dans l'éditeur. Ajuste-le si tu veux, puis enregistre-le sur la clé."),
                 "save": qsTr("Impossible d'enregistrer le thème sur la clé."),
                 "zip": qsTr("Ce fichier n'est pas un thème GRUB valide (pas de theme.txt, ou chemins dangereux)."),
                 "export": qsTr("Impossible d'exporter le thème."),
@@ -253,6 +264,8 @@ ApplicationWindow {
                 "create": qsTr("Impossible de créer le thème de départ (hors ligne ?).")
             }
             if (key.indexOf("exported:") === 0) toast.show(kind, qsTr("Thème exporté (%1 fichiers).").arg(key.slice(9)))
+            else if (key.indexOf("defaults:") === 0)
+                toast.show(kind, qsTr("%1 images par défaut ajoutées. Vérifie l'aperçu puis enregistre sur la clé.").arg(key.slice(9)))
             else toast.show(kind, texts[key] || key)
         }
     }

@@ -17,7 +17,7 @@ THEME = os.path.join(QML_DIR, "components", "Theme.qml")
 def tokens():
     src = open(THEME, encoding="utf-8").read()
     return {m[0]: (m[1], m[2]) for m in
-            re.findall(r'property color (\w+):\s+pick\("(#\w{6})", "(#\w{6})"\)', src)}
+            re.findall(r'property color (\w+):\s+tok\("\w+", "(#\w{6})", "(#\w{6})"\)', src)}
 
 
 def luminance(h):
@@ -45,6 +45,20 @@ def test_text_contrast(theme):
     low = [(f, b, round(contrast(t[f][theme], t[b][theme]), 2)) for f, b in pairs
            if contrast(t[f][theme], t[b][theme]) < 4.5]
     assert not low, low
+
+
+@pytest.mark.parametrize("flavor", ["latte", "frappe", "macchiato", "mocha"])
+def test_catppuccin_text_contrast(flavor):
+    """Every accent of every Catppuccin flavour keeps WCAG AA (gui_qt/palettes.py
+    nudges the colours that don't), and gives every token Theme.qml uses."""
+    from gui_qt import palettes
+    names = set(tokens())
+    for accent in palettes.ACCENTS:
+        t = palettes.tokens(flavor, accent)
+        assert names - {"shadow", "focus", "grub"} <= set(t), names - set(t)
+        pairs = [(f, b) for f in TEXT for b in BACKGROUNDS] + SOFT
+        low = [(f, b, round(contrast(t[f], t[b]), 2)) for f, b in pairs if contrast(t[f], t[b]) < 4.5]
+        assert not low, (accent, low)
 
 
 def qml_files():

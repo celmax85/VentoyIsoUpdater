@@ -15,6 +15,7 @@ from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
 from PySide6.QtGui import QImage
 from PySide6.QtQuick import QQuickImageProvider
 
+from core import grub_presets
 from core import grub_theme as gt
 from core.logger import logger
 from core.theme_manager import create_default_theme, load_ventoy_json, save_ventoy_json
@@ -170,7 +171,8 @@ class ThemeEditor(QObject):
 
     def _exists(self, path) -> bool:
         rel = os.path.relpath(path, self._theme_dir()).replace(os.sep, "/") if self._theme_dir() else path
-        return rel in self._overlay or os.path.isfile(path)
+        return rel in self._overlay or os.path.isfile(path) or \
+            bool(self._theme_dir() and gt.find_file(self._theme_dir(), rel))
 
     def _icon_classes(self):
         return sorted({os.path.basename(icon)[:-4] for _n, icon in self._items()})
@@ -211,10 +213,18 @@ class ThemeEditor(QObject):
                           "label": "Resolution (ventoy.json)" if en else "Résolution (ventoy.json)",
                           "value": self._json.get("gfxmode", ""), "hex": ""})
         nine = bool(e.get("nine"))
+        # files the theme expects but lacks can be replaced by a plain set;
+        # a 9-piece box with no picture at all can get one too (its pattern
+        # is then written in theme.txt)
+        can_default = bool(theme_dir) and self._current != "fonts" and (
+            any(not f["ok"] for f in files) or (nine and not files) or
+            (nine and not any(f["ok"] for f in files)))
         return {"id": e["id"], "label": self._label(e), "desc": e["desc"][1 if en else 0], "key": e["key"],
                 "icon": e["icon"], "nine": nine, "files": files,
                 "okCount": sum(1 for f in files if f["ok"]), "props": props,
                 "code": gt.element_code(self._doc, self._current),
+                "canDefault": can_default,
+                "missing": sum(1 for f in files if not f["ok"]),
                 "accepts": "ttf" if self._current == "fonts" else "png"}
 
     @Slot(str)
@@ -342,6 +352,53 @@ class ThemeEditor(QObject):
                     pass
         self._bump()
 
+    def _icon_bytes(self, cls: str):
+        """A real logo for a menu class: the catalogue's distribution logo
+        whose GRUB class it is, resized like Ventoy's own icons."""
+        catalog = getattr(self.session, "catalog", None)
+        if catalog is None:
+            return None
+        for d in catalog.db.get("distros", []):
+            if d.get("grub_class") == cls:
+                path = catalog.logo_path(d.get("id"))
+                if path:
+                    try:
+                        import io
+                        from PIL import Image
+                        im = Image.open(path).convert("RGBA")
+                        im.thumbnail((128, 128))
+                        buf = io.BytesIO()
+                        im.save(buf, "PNG")
+                        return buf.getvalue()
+                    except Exception:
+                        return None
+        return None
+
+    @Slot()
+    def installDefaults(self):
+        """"Installer un jeu par défaut": plain pictures for every file the
+        current element expects and lacks (kept in memory like any change
+        until "Enregistrer sur la clé")."""
+        if not self._theme_dir() or self._current == "fonts":
+            return
+        if gt.element(self._current).get("nine"):
+            self._nine_prefix()      # writes the default pattern when there is none
+        try:
+            files = gt.default_files(self._doc, self._current, self._theme_dir(), exists=self._exists,
+                                     icon_classes=self._icon_classes(), icon_for=self._icon_bytes,
+                                     screen=self._size())
+        except Exception as exc:
+            logger.warning("Default theme pictures failed: %s", exc)
+            self.message.emit("error", "image")
+            return
+        if not files:
+            return
+        with self._lock:
+            self._overlay.update(files)
+            self._changes.add(("defaults", self._current))   # one action, one change
+        self._bump()
+        self.message.emit("info", "defaults:%d" % len(files))
+
     def _font_sizes(self):
         specs = [self._doc.get_global("title-font"), self._doc.get_global("terminal-font")]
         for c in self._doc.all_components():
@@ -391,6 +448,65 @@ class ThemeEditor(QObject):
             self._bump()
 
         run_task(work, on_done=done, on_failed=lambda _m: done({}))
+
+    # -- ready-made themes (core/grub_presets.py) ---------------------------------------------
+    def _get_presets(self):
+        en = self._lang() == "en"
+        out = []
+        for p in grub_presets.PRESETS + [grub_presets.BLANK]:
+            out.append({"id": p["id"], "name": p["name"][1 if en else 0],
+                        "desc": p["desc"][1 if en else 0], "blank": p["id"] == "blank"})
+        return out
+
+    presets = Property("QVariantList", _get_presets, notify=changed)
+
+    def preset_image(self, pid: str) -> QImage:
+        """Thumbnail of a ready-made theme (image://themepreset/<id>), with
+        this drive's ISOs when there are some."""
+        with self._lock:
+            items, theme_dir = self._items()[:8], self._theme_dir()
+        try:
+            pil = grub_presets.preview(pid, items, out_w=480, theme_dir=theme_dir)
+        except Exception as exc:
+            logger.warning("Preset preview failed: %s", exc)
+            img = QImage(480, 270, QImage.Format.Format_RGB32)
+            img.fill(0x202020)
+            return img
+        pil = pil.convert("RGB")
+        data = pil.tobytes("raw", "RGB")
+        return QImage(data, pil.width, pil.height, pil.width * 3, QImage.Format.Format_RGB888).copy()
+
+    @Slot(str)
+    def applyPreset(self, pid):
+        """Replaces the theme being edited by a ready-made one (or an empty
+        one, "blank"): kept in memory like any change until "Enregistrer sur
+        la clé". The drive's icons stay."""
+        if not self._mount or self._busy or grub_presets.preset(pid) is None:
+            return
+        self._busy = "preset"
+        self.changed.emit()
+
+        def done(res):
+            self._busy = ""
+            if not res:
+                self.message.emit("error", "preset")
+                self.changed.emit()
+                return
+            text, files = res
+            with self._lock:
+                if not self._theme_rel:
+                    self._theme_rel = os.path.join("ventoy", "theme", "theme.txt")
+                    self._json["file"] = "/ventoy/theme/theme.txt"
+                    self._changes.add(("json", "file"))
+                self._doc = gt.ThemeDoc(text)
+                self._overlay = {k: v for k, v in self._overlay.items() if k.startswith("icons/")}
+                self._overlay.update(files)
+                self._changes.add(("preset", pid))
+                self._changes.update(("file", n) for n in files)
+            self._bump()
+            self.message.emit("info", "preset")
+
+        run_task(lambda _c: grub_presets.build(pid), on_done=done, on_failed=lambda _m: done(None))
 
     # -- import / export / save -----------------------------------------------------------
     @Slot(str)
@@ -503,6 +619,22 @@ class ThemeEditor(QObject):
 
     resolution = Property(str, _get_res, _set_res, notify=changed)
     previewRev = Property(int, lambda self: self._rev, notify=previewChanged)
+
+
+class PresetPreviewProvider(QQuickImageProvider):
+    """image://themepreset/<preset id>[/<anything>]: a ready-made theme's thumbnail."""
+
+    def __init__(self, editor: ThemeEditor):
+        super().__init__(QQuickImageProvider.ImageType.Image,
+                         QQuickImageProvider.Flag.ForceAsynchronousImageLoading)
+        self.editor = editor
+
+    def requestImage(self, ident, size, requested):
+        img = self.editor.preset_image(ident.split("/")[0])
+        if size is not None:
+            size.setWidth(img.width())
+            size.setHeight(img.height())
+        return img
 
 
 class ThemePreviewProvider(QQuickImageProvider):

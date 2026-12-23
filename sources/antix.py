@@ -8,7 +8,7 @@ text (no need to reach the SourceForge sidecars for that).
 import re
 import requests
 from typing import Optional
-from sources.base import BaseChecker, VersionInfo
+from sources.base import BaseChecker, VersionInfo, share_release_hashes
 from core.logger import logger
 
 _DOWNLOAD_PAGE = "https://antixlinux.com/download/"
@@ -29,16 +29,12 @@ class AntiXChecker(BaseChecker):
                 headers={"User-Agent": "Mozilla/5.0"},
             )
             resp.raise_for_status()
-            # The "sha256:" block lists "<checksum> <file>" for each variant —
-            # the version comes from the filename itself: a page-wide search
+            # The page lists "<sha256> <file>" for each variant — the version comes from the filename itself: a page-wide search
             # for "antiX-\d+" would also catch unrelated numbers
             # (e.g. "100%" elsewhere in the text).
-            sha_block_m = re.search(r"sha256:</p>\s*<p>(.*?)</p>", resp.text, re.DOTALL)
-            if not sha_block_m:
-                return []
             pairs = re.findall(
-                r"([0-9a-fA-F]{64})\s+(antiX-(\d+)_(?:x64|386)-(?:full|core)\.iso)",
-                sha_block_m.group(1)
+                r"\b([0-9a-fA-F]{64})\s+(antiX-(\d+(?:\.\d+)*)_(?:x64|386)-(?:full|core)\.iso)",
+                resp.text
             )
             results = []
             for checksum, filename, version in pairs:
@@ -54,11 +50,11 @@ class AntiXChecker(BaseChecker):
                     checksum_type="sha256",
                     variant_label=f"x64-{suffix}",
                 ))
-            return results
+            return share_release_hashes(results)
         except Exception as _exc:
             logger.debug("%s: failed, ignored: %s", __name__, _exc)
             return []
 
     def parse_local_version(self, filename: str) -> Optional[str]:
-        m = re.search(r"antiX-([\d.]+)", filename, re.IGNORECASE)
+        m = re.search(r"antiX-(\d+(?:\.\d+)*)", filename, re.IGNORECASE)
         return m.group(1) if m else None

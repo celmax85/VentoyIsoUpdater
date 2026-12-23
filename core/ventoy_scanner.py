@@ -554,6 +554,9 @@ def _match_distro(entry: IsoEntry, distros_db: dict) -> None:
                 return
 
 
+match_distro = _match_distro   # public name (Qt interface: a file just downloaded)
+
+
 def format_size(size_bytes: int) -> str:
     """Formats a size in bytes into a readable string."""
     for unit in ["B", "KB", "MB", "GB"]:

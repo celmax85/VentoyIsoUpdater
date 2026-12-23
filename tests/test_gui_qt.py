@@ -144,6 +144,23 @@ class TestSettings:
         s = Settings(reduced_motion=False)
         assert s.appearance == "system" and s.textScale == "normal"
 
+    def test_catppuccin_palette(self, qapp, isolated_prefs):
+        from gui_qt.settings import Settings
+        s = Settings(reduced_motion=False)
+        assert s.palette == "default" and s.paletteLight == {} and s.paletteDark == {}
+        hits = []
+        s.paletteChanged.connect(lambda: hits.append(1))
+        s.palette = "catppuccin"
+        assert s.paletteLight["surface"] == "#eff1f5"            # Latte base
+        assert s.paletteDark["surface"] == "#1e1e2e"             # Mocha base
+        s.catppuccinFlavor = "frappe"
+        s.catppuccinAccent = "blue"
+        s.catppuccinAccent = "orange"                            # unknown: ignored
+        assert s.paletteDark["surface"] == "#303446" and s.paletteDark["accentbg"] == "#8caaee"
+        assert len(hits) == 3
+        again = Settings(reduced_motion=False)
+        assert (again.palette, again.catppuccinFlavor, again.catppuccinAccent) == ("catppuccin", "frappe", "blue")
+
     def test_system_reduced_motion_wins(self, qapp, isolated_prefs):
         from gui_qt.settings import Settings
         s = Settings(reduced_motion=True)
@@ -271,6 +288,7 @@ class TestQmlLoads:
             for _ in range(4):
                 wait_for_tasks(qapp)
             ui.window.close()
+            ui.session._cancel_hash()      # the automatic integrity check
             ui.downloads.cancel_all()      # --update-all: stop the fake downloads
             wait_for_tasks(qapp)
             ui.engine.deleteLater()
@@ -279,6 +297,73 @@ class TestQmlLoads:
             qInstallMessageHandler(previous)
         relevant = [m for m in messages if "qml" in m.lower() or "file://" in m]
         assert not relevant, "\n".join(relevant)
+
+
+def overflowing_items(window):
+    """Visible items that stick out of the window (left/right), or out of
+    the area their nearest clipping parent shows (a page's scroll area, a
+    list…). Items with no clipping parent must also fit vertically (a
+    dialog taller than the window)."""
+    from PySide6.QtCore import QPointF
+    W, H = window.width(), window.height()
+    out = []
+
+    def walk(item, box, clipped):
+        if item.clip():
+            p = item.mapToScene(QPointF(0, 0))
+            mine = (p.x(), p.x() + item.width())
+            box = mine if box is None else (max(box[0], mine[0]), min(box[1], mine[1]))
+        for child in item.childItems():
+            check(child, box, clipped or item.clip())
+            walk(child, box, clipped or item.clip())
+
+    def check(item, box, clipped):
+        if not item.isVisible() or item.opacity() == 0 or item.width() <= 0 or item.height() <= 0:
+            return
+        left, right = box if box else (0, W)
+        left, right = max(left, 0), min(right, W)
+        if right - left < 4:
+            return
+        p = item.mapToScene(QPointF(0, 0))
+        horizontal = p.x() < left - 1 or p.x() + item.width() > right + 1
+        vertical = not clipped and (p.y() < -1 or p.y() + item.height() > H + 1)
+        if horizontal or vertical:
+            out.append("%s x=%d..%d y=%d..%d %r" % (
+                item.metaObject().className().split("_QML")[0], p.x(), p.x() + item.width(),
+                p.y(), p.y() + item.height(), item.property("text") or ""))
+
+    walk(window.contentItem(), None, False)
+    return out
+
+
+class TestEverythingFits:
+    """At the smallest window size, in both languages and with the largest
+    text, no element of any page is out of view."""
+
+    @pytest.mark.parametrize("page", ["drive", "add", "customize", "profiles"])
+    @pytest.mark.parametrize("variant", [("fr", "normal", "boot"), ("en", "xlarge", "app")])
+    def test_smallest_window(self, qapp, isolated_prefs, no_system_access, page, variant):
+        from gui_qt.app import Application
+        lang, scale, tab = variant
+        ui = Application(["gui_qt", "--demo", "--page", page, "--lang", lang, "--size", "720x560"])
+        try:
+            win = ui.window
+            assert (win.minimumWidth(), win.minimumHeight()) == (720, 560)
+            ui.settings.textScale = scale
+            win.setProperty("customizeTab", tab)
+            from PySide6.QtTest import QTest
+            for _ in range(3):
+                wait_for_tasks(qapp)
+            QTest.qWait(300)        # layouts are polished when a frame is drawn
+            bad = overflowing_items(win)
+            assert not bad, "\n".join(bad)
+        finally:
+            ui.window.close()
+            ui.session._cancel_hash()
+            ui.downloads.cancel_all()
+            wait_for_tasks(qapp)
+            ui.engine.deleteLater()
+            qapp.processEvents()
 
 
 @pytest.mark.skipif(sys.version_info >= (3, 12),

@@ -55,8 +55,10 @@ class TestCheckOne:
         assert result.status == UpdateStatus.UNKNOWN
 
     def test_windows_returns_manual(self):
+        # Microsoft's page unreachable: the user checks by hand
         iso = make_iso(distro_id="windows11")
-        result = _check_one(iso, SAMPLE_DB)
+        with patch("sources.windows.requests.get", side_effect=OSError("offline")):
+            result = _check_one(iso, SAMPLE_DB)
         assert result.status == UpdateStatus.MANUAL
 
     def test_checker_not_found(self):
