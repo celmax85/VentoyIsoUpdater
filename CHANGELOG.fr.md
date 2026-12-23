@@ -5,7 +5,7 @@
 Toutes les modifications notables de ce projet sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
-## [Non publié]
+## [2.1.0] — 2026-12-23
 
 ### Ajouté
 - **Thèmes de menu de démarrage prêts à l'emploi** (Personnaliser → « Choisir un thème », proposé aussi sur une clé sans thème) : Minuit, Aube, Catppuccin Mocha, Fjord et Phosphore, prévisualisés avec les ISO de la clé, plus « Partir de zéro » (un thème vide au menu simple, à compléter élément par élément). Toutes les images sont dessinées par l'appli à la taille de l'écran, les polices sont l'Unifont de Ventoy, et le thème choisi reste dans l'éditeur (entièrement modifiable) jusqu'à « Enregistrer sur la clé » ; les icônes des systèmes sont gardées. Un menu sans cadre (pas de `menu_pixmap_style`) n'est plus signalé « 9 manquants ».
@@ -147,6 +147,7 @@ Format basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 ### Interne
 - Tous les commentaires de code, docstrings et messages de log de diagnostic traduits en anglais (auparavant en français en premier). Aucun effet sur l'interface ou le comportement de l'application — le switch français/anglais visible par l'utilisateur n'est pas concerné.
 
+[2.1.0]: https://github.com/celmax85/VentoyIsoUpdater/compare/v2.0.1...v2.1.0
 [2.0.1]: https://github.com/celmax85/VentoyIsoUpdater/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/celmax85/VentoyIsoUpdater/compare/v1.3.0...v2.0.0
 [1.3.0]: https://github.com/celmax85/VentoyIsoUpdater/compare/v1.2.0...v1.3.0

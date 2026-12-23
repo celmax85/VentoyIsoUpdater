@@ -5,7 +5,7 @@
 All notable changes to this project are documented in this file.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [2.1.0] — 2026-12-23
 
 ### Added
 - **Ready-made boot menu themes** (Customize → "Choose a theme", also offered on a drive without theme): Midnight, Dawn, Catppuccin Mocha, Fjord and Phosphor, previewed with the drive's own ISOs, plus "Start from scratch" (an empty theme with a plain menu, to fill element by element). Every picture is drawn by the app at the screen size, the fonts are Ventoy's own Unifont, and the chosen theme stays in the editor (fully editable) until "Save to drive"; the systems' icons are kept. A frameless menu (no `menu_pixmap_style`) is no longer reported as "9 missing".
@@ -146,6 +146,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Internal
 - Every code comment, docstring, and diagnostic log message translated to English (previously French-first). No effect on the app's UI or behavior — the French/English toggle for what the *user* sees is untouched.
 
+[2.1.0]: https://github.com/celmax85/VentoyIsoUpdater/compare/v2.0.1...v2.1.0
 [2.0.1]: https://github.com/celmax85/VentoyIsoUpdater/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/celmax85/VentoyIsoUpdater/compare/v1.3.0...v2.0.0
 [1.3.0]: https://github.com/celmax85/VentoyIsoUpdater/compare/v1.2.0...v1.3.0

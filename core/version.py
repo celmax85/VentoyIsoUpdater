@@ -4,4 +4,4 @@ The application's version, in one place the frozen binary also has
 that it matches pyproject.toml.
 """
 
-APP_VERSION = "2.0.1"
+APP_VERSION = "2.1.0"
